@@ -1,0 +1,276 @@
+<UserControl x:Class="PRL.UI.Pages.LinkPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="350"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- 左栏：服务器列表 -->
+        <Border Background="#F8FBFF" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,1,0">
+            <DockPanel Margin="18,18,18,14">
+                <StackPanel DockPanel.Dock="Top">
+                    <Grid>
+                        <StackPanel>
+                            <TextBlock Text="联机" Style="{StaticResource H1}"/>
+                            <TextBlock Text="服务器列表 · 局域网世界 · 一键进服" Style="{StaticResource Sub}" Margin="0,3,0,0"/>
+                        </StackPanel>
+                        <Border Style="{StaticResource IconTile}" HorizontalAlignment="Right" VerticalAlignment="Top" Width="38" Height="38">
+                            <TextBlock Text="&#xE774;" FontFamily="{StaticResource Icons}" FontSize="17" Foreground="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                    </Grid>
+
+                    <TextBox x:Name="SearchBox" Tag="搜索服务器" TextChanged="Search_TextChanged" Margin="0,16,0,10"/>
+                    <Grid Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition/>
+                            <ColumnDefinition Width="8"/>
+                            <ColumnDefinition/>
+                        </Grid.ColumnDefinitions>
+                        <Button Content="+ 添加服务器" Style="{StaticResource Primary}" Click="AddServer_Click"/>
+                        <Button Grid.Column="2" x:Name="ScanButton" Content="扫描局域网" Click="ScanLan_Click"/>
+                    </Grid>
+
+                    <!-- PCL 风格联机房间 -->
+                    <Border Background="#F0F7FF" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="10" Padding="11,9" Margin="0,0,0,10">
+                        <StackPanel>
+                            <Grid>
+                                <TextBlock Text="联机房间" FontWeight="SemiBold" FontSize="12.5" Foreground="{DynamicResource Accent}"/>
+                                <TextBlock x:Name="RoomBadge" Text="未创建" Style="{StaticResource Sub}" HorizontalAlignment="Right"/>
+                            </Grid>
+                            <Grid Margin="0,7,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition/>
+                                    <ColumnDefinition Width="8"/>
+                                    <ColumnDefinition/>
+                                </Grid.ColumnDefinitions>
+                                <Button x:Name="CreateRoomButton" Content="创建房间" Style="{StaticResource Primary}" Click="CreateRoom_Click"/>
+                                <Button Grid.Column="2" Content="加入房间" Click="JoinRoom_Click"/>
+                            </Grid>
+                            <TextBlock x:Name="RoomStatus" Text="用 EasyTier 把单人世界变成房间，朋友输入邀请码即可进服。" Style="{StaticResource Sub}" FontSize="10.5" Margin="0,7,0,0" TextWrapping="Wrap"/>
+                            <WrapPanel Margin="0,3,0,0">
+                                <Button x:Name="StopRoomButton" Content="结束房间" Style="{StaticResource Ghost}" Padding="0" Click="StopRoom_Click" Visibility="Collapsed" Foreground="{DynamicResource Danger}"/>
+                                <Button Content="共享节点设置" Style="{StaticResource Ghost}" Padding="0" Margin="12,0,0,0" Click="PeerSettings_Click"/>
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <Grid DockPanel.Dock="Bottom" Margin="2,10,2,0">
+                    <TextBlock x:Name="ServerCountText" Text="0 个服务器" Style="{StaticResource Sub}"/>
+                    <TextBlock Text="双击直接进服" Style="{StaticResource Sub}" HorizontalAlignment="Right" FontSize="10.5"/>
+                </Grid>
+
+                <Grid>
+                    <StackPanel x:Name="EmptyServers" VerticalAlignment="Center" HorizontalAlignment="Center" Visibility="Collapsed">
+                        <TextBlock Text="&#xE774;" FontFamily="{StaticResource Icons}" FontSize="36" Foreground="{DynamicResource AccentSoft2}" HorizontalAlignment="Center"/>
+                        <TextBlock Text="还没有服务器" Style="{StaticResource H2}" HorizontalAlignment="Center" Margin="0,10,0,2"/>
+                        <TextBlock Text="点上面的“添加服务器”，或扫描局域网里开放的世界。" Style="{StaticResource Sub}" TextAlignment="Center" MaxWidth="240"/>
+                    </StackPanel>
+                    <ListBox x:Name="ServerList" Style="{StaticResource ServerList}" SelectionChanged="ServerList_SelectionChanged" MouseDoubleClick="ServerList_DoubleClick">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Border Width="38" Height="38" CornerRadius="8" Background="#EAF2FE" VerticalAlignment="Center" ClipToBounds="True">
+                                        <Grid>
+                                            <TextBlock Text="&#xE774;" FontFamily="{StaticResource Icons}" FontSize="15" Foreground="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            <Image Source="{Binding Favicon}" Stretch="Fill" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+                                        </Grid>
+                                    </Border>
+                                    <StackPanel Grid.Column="1" Margin="10,0,6,0" VerticalAlignment="Center">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Ellipse Width="7" Height="7" Fill="{Binding StatusBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="13" TextTrimming="CharacterEllipsis" MaxWidth="160"/>
+                                        </StackPanel>
+                                        <TextBlock Text="{Binding Address}" Style="{StaticResource Sub}" FontSize="10.5" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding PlayersText}" Style="{StaticResource Sub}" FontSize="10.5" HorizontalAlignment="Right"/>
+                                        <TextBlock Text="{Binding LatencyText}" Style="{StaticResource Sub}" FontSize="10" HorizontalAlignment="Right" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                        <ListBox.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem Header="加入服务器" Click="JoinServer_Click"/>
+                                <MenuItem Header="刷新状态" Click="PingServer_Click"/>
+                                <MenuItem Header="复制地址" Click="CopyServer_Click"/>
+                                <Separator/>
+                                <MenuItem Header="编辑" Click="EditServer_Click"/>
+                                <MenuItem Header="删除" Click="DeleteServer_Click"/>
+                            </ContextMenu>
+                        </ListBox.ContextMenu>
+                    </ListBox>
+                </Grid>
+            </DockPanel>
+        </Border>
+
+        <!-- 右栏：服务器详情 -->
+        <Grid Grid.Column="1">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel Margin="22,18,22,22" x:Name="DetailPanel" Visibility="Collapsed">
+                    <!-- 服务器头部 -->
+                    <Border CornerRadius="14" Padding="22,20" Margin="0,0,0,14">
+                        <Border.Background>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                <GradientStop Color="#0E3A8E" Offset="0"/>
+                                <GradientStop Color="#1160D8" Offset="0.55"/>
+                                <GradientStop Color="#55AFFF" Offset="1"/>
+                            </LinearGradientBrush>
+                        </Border.Background>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Width="70" Height="70" CornerRadius="14" Background="#2EFFFFFF" BorderBrush="#44FFFFFF" BorderThickness="1" ClipToBounds="True">
+                                <Grid>
+                                    <TextBlock x:Name="FaviconFallback" Text="MC" FontSize="22" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    <Image x:Name="ServerFavicon" Stretch="Fill" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+                                </Grid>
+                            </Border>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="15,0,10,0">
+                                <TextBlock x:Name="ServerName" Text="服务器" Foreground="White" FontSize="22" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock x:Name="ServerAddress" Text="127.0.0.1:25565" Foreground="#D6FFFFFF" FontSize="11.5" Margin="0,3,0,0"/>
+                                <TextBlock x:Name="ServerMotd" Text="—" Foreground="#B9FFFFFF" FontSize="11.5" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" Margin="0,7,0,0"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" VerticalAlignment="Top">
+                                <Border Background="#2EFFFFFF" BorderBrush="#44FFFFFF" BorderThickness="1" CornerRadius="7" Padding="9,4" HorizontalAlignment="Right">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Ellipse x:Name="ServerStatusDot" Width="7" Height="7" Fill="#9AA7B8" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                        <TextBlock x:Name="ServerStatusText" Text="未检测" Foreground="White" FontSize="10.5" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Border>
+                                <TextBlock x:Name="ServerCheckedAt" Text="" Foreground="#99FFFFFF" FontSize="9.5" HorizontalAlignment="Right" Margin="0,5,1,0"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- 状态 -->
+                    <Grid Margin="0,0,0,14">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition/>
+                            <ColumnDefinition Width="10"/>
+                            <ColumnDefinition/>
+                            <ColumnDefinition Width="10"/>
+                            <ColumnDefinition/>
+                            <ColumnDefinition Width="10"/>
+                            <ColumnDefinition/>
+                        </Grid.ColumnDefinitions>
+                        <Border Style="{StaticResource CardBox}" Margin="0" Padding="14,11">
+                            <StackPanel>
+                                <TextBlock x:Name="StatStatus" Text="—" Style="{StaticResource StatValue}" FontSize="17"/>
+                                <TextBlock Text="连接状态" Style="{StaticResource StatLabel}"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Grid.Column="2" Style="{StaticResource CardBox}" Margin="0" Padding="14,11">
+                            <StackPanel>
+                                <TextBlock x:Name="StatPlayers" Text="—" Style="{StaticResource StatValue}" FontSize="17"/>
+                                <TextBlock Text="在线玩家" Style="{StaticResource StatLabel}"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Grid.Column="4" Style="{StaticResource CardBox}" Margin="0" Padding="14,11">
+                            <StackPanel>
+                                <TextBlock x:Name="StatLatency" Text="—" Style="{StaticResource StatValue}" FontSize="17"/>
+                                <TextBlock Text="延迟" Style="{StaticResource StatLabel}"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Grid.Column="6" Style="{StaticResource CardBox}" Margin="0" Padding="14,11">
+                            <StackPanel>
+                                <TextBlock x:Name="StatVersion" Text="—" Style="{StaticResource StatValue}" FontSize="17" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Text="服务端版本" Style="{StaticResource StatLabel}"/>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+
+                    <!-- 操作 -->
+                    <Border Style="{StaticResource CardBox}" Margin="0,0,0,14">
+                        <StackPanel>
+                            <Grid>
+                                <StackPanel>
+                                    <TextBlock x:Name="SelectedVersionText" Text="启动版本：未选择" Style="{StaticResource H2}"/>
+                                    <TextBlock x:Name="QueryError" Text="选一个版本，点加入服务器即可自动补全文件并直接进服。" Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,0,0,0"/>
+                                </StackPanel>
+                                <Button x:Name="JoinButton" Content="加入服务器" Style="{StaticResource Primary}" Height="42" Padding="22,0" HorizontalAlignment="Right" VerticalAlignment="Center" Click="JoinServer_Click"/>
+                            </Grid>
+                            <WrapPanel Margin="0,13,0,0">
+                                <Button x:Name="PingButton" Content="刷新状态" Margin="0,0,8,6" Click="PingServer_Click"/>
+                                <Button Content="编辑服务器" Margin="0,0,8,6" Click="EditServer_Click"/>
+                                <Button Content="复制地址" Margin="0,0,8,6" Click="CopyServer_Click"/>
+                                <Button Content="删除" Style="{StaticResource DangerButton}" Margin="0,0,8,6" Click="DeleteServer_Click"/>
+                                <Button Content="打开版本设置" Style="{StaticResource Ghost}" Margin="0,0,0,6" Click="VersionSettings_Click"/>
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 服务器描述 -->
+                    <Border Style="{StaticResource CardBox}">
+                        <StackPanel>
+                            <TextBlock Text="服务器信息" Style="{StaticResource H2}"/>
+                            <TextBlock x:Name="ServerDetailMotd" Style="{StaticResource Body}" Text="—"/>
+                            <Border Background="{DynamicResource Bg}" CornerRadius="8" Padding="12,10" Margin="0,12,0,0">
+                                <Grid>
+                                    <StackPanel>
+                                        <TextBlock Text="地址" Style="{StaticResource Sub}"/>
+                                        <TextBlock x:Name="ServerAddressDetail" Text="—" FontFamily="Consolas, Microsoft YaHei UI" FontSize="12.5" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                    <StackPanel HorizontalAlignment="Right">
+                                        <TextBlock Text="备注" Style="{StaticResource Sub}" HorizontalAlignment="Right"/>
+                                        <TextBlock x:Name="ServerNote" Text="—" FontSize="12.5" HorizontalAlignment="Right" Margin="0,2,0,0" MaxWidth="380" TextTrimming="CharacterEllipsis"/>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                            <TextBlock Text="提示：普通服务器用上面的列表；单人世界联机用“创建房间”，首次使用会释放内置 EasyTier 模块。" Style="{StaticResource Sub}" Margin="0,12,0,0"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- 空状态 -->
+            <Grid x:Name="EmptyDetail" Margin="22,18,22,22">
+                    <Border Style="{StaticResource CardBox}" Padding="28,26" VerticalAlignment="Top">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Width="72" Height="72" CornerRadius="16" Background="{DynamicResource AccentSoft}" VerticalAlignment="Top">
+                                <TextBlock Text="&#xE774;" FontFamily="{StaticResource Icons}" FontSize="30" Foreground="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <StackPanel Grid.Column="1" Margin="18,0,0,0">
+                                <TextBlock Text="把朋友的世界加进来" Style="{StaticResource H1}"/>
+                                <TextBlock Style="{StaticResource Body}" Margin="0,6,0,0" Text="添加一个服务器地址，PRL 会读取它的 MOTD、在线人数和延迟；点“加入服务器”就会启动当前版本并直接连进去。正在单人游戏里“对局域网开放”的世界，也可以直接扫描到。" />
+                                <WrapPanel Margin="0,14,0,0">
+                                    <Button Content="添加服务器" Style="{StaticResource Primary}" Margin="0,0,8,8" Click="AddServer_Click"/>
+                                    <Button Content="扫描局域网" Margin="0,0,8,8" Click="ScanLan_Click"/>
+                                    <Button Content="去下载版本" Style="{StaticResource Ghost}" Margin="0,0,0,8" Click="GoDownload_Click"/>
+                                </WrapPanel>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                    <Border Style="{StaticResource CardBox}" Padding="20,18" VerticalAlignment="Top" Margin="0,170,0,0">
+                        <StackPanel>
+                            <TextBlock Text="服务器列表小贴士" Style="{StaticResource H2}"/>
+                            <TextBlock Style="{StaticResource Body}">
+                                <Run Text="• 地址支持 example.com:25565、IPv4，以及 [::1]:25565 这样的 IPv6。"/>
+                                <LineBreak/>
+                                <Run Text="• 双击服务器条目直接进服；右键可以编辑、复制地址、刷新状态。"/>
+                                <LineBreak/>
+                                <Run Text="• 服务器状态通过 Minecraft Server List Ping 协议读取，不经过任何中转服务器。"/>
+                                <LineBreak/>
+                                <Run Text="• 需要正版验证的服务器请先在账号里登录微软账号；离线服务器用离线账号即可。"/>
+                            </TextBlock>
+                        </StackPanel>
+                    </Border>
+            </Grid>
+        </Grid>
+    </Grid>
+</UserControl>
