@@ -95,7 +95,7 @@ namespace PRL.Core
         public static string ThemeColor { get => Get("ui.theme", "#2F7BF5"); set => Set("ui.theme", value); }
         public static string BackgroundImage { get => Get("ui.background"); set => Set("ui.background", value); }
 
-        public static bool AutoCheckUpdate { get => GetBool("update.auto", false); set => Set("update.auto", value); }
+        public static bool AutoCheckUpdate { get => GetBool("update.auto", true); set => Set("update.auto", value); }
 
         // ---------- 游戏目录（可以有多个 .minecraft） ----------
         public static List<GameFolder> GameFolders

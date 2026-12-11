@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using PRL.Core;
@@ -87,20 +88,38 @@ namespace PRL.Update
         public static async Task<UpdateInfo> CheckAsync(CancellationToken ct = default)
         {
             var keys = TrustedKeys;
-            if (keys.Count == 0)
-            {
-                LastCheckMessage = "这个版本没有内置发布公钥，无法验证更新。请在 设置 → 更新 里添加你信任的发布者公钥。";
-                return null;
-            }
             var sources = Sources;
             async Task<(JNode payload, string signer, string src)?> Fetch(string src)
             {
                 try
                 {
                     var text = await Http.GetStringAsync(src + (src.Contains("?") ? "&" : "?") + "t=" + DateTime.UtcNow.Ticks / TimeSpan.TicksPerMinute, ct, mirror: false, timeoutSec: 15).ConfigureAwait(false);
-                    var opened = UpdateCrypto.Open(JNode.Parse(text), keys);
-                    if (opened == null) { Log.Warn($"更新源 {src} 的清单签名无效，已忽略"); return null; }
-                    return (opened.Value.payload, opened.Value.signer, src);
+                    var node = JNode.Parse(text);
+                    var opened = UpdateCrypto.Open(node, keys);
+                    if (opened != null) return (opened.Value.payload, opened.Value.signer, src);
+
+                    // PRL 官方 GitHub 仓库允许无签名清单：仓库走 HTTPS，下载 exe 仍强制校验 SHA-256。
+                    // 第三方更新源不能走这条路径，仍必须提供签名清单。
+                    if (!Branding.IsOfficialUpdateSource(src))
+                    {
+                        Log.Warn($"更新源 {src} 的清单签名无效，已忽略");
+                        return null;
+                    }
+                    JNode payload;
+                    var payloadBase64 = node["payload"].Str;
+                    if (!string.IsNullOrEmpty(payloadBase64))
+                    {
+                        try { payload = JNode.Parse(Encoding.UTF8.GetString(Convert.FromBase64String(payloadBase64))); }
+                        catch { Log.Warn($"更新源 {src} 的 payload 无效"); return null; }
+                    }
+                    else payload = node;
+                    if (payload["version"].Str == null || payload["file"]["sha256"].Str == null ||
+                        payload["file"]["urls"].Count == 0)
+                    {
+                        Log.Warn($"更新源 {src} 不是有效的 PRL 清单");
+                        return null;
+                    }
+                    return (payload, "unsigned", src);
                 }
                 catch (Exception ex) { Log.Warn($"更新源 {src} 不可用：{ex.Message}"); return null; }
             }
@@ -132,7 +151,9 @@ namespace PRL.Update
             var best = results.Where(r => r.payload["app"].Str == null || r.payload["app"].Str == Branding.AppName)
                               .OrderByDescending(r => r.payload["version"].Str, Comparer<string>.Create(Util.CompareVersion)).FirstOrDefault();
             if (best.payload == null) return null;
-            ApplyRemoteConfig(best.payload, best.signer);
+            // 未签名清单只允许更新程序本身，不允许下发镜像表、更新源或钥匙。
+            if (!string.Equals(best.signer, "unsigned", StringComparison.OrdinalIgnoreCase))
+                ApplyRemoteConfig(best.payload, best.signer);
 
             var f = best.payload["file"];
             var info = new UpdateInfo

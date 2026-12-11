@@ -15,16 +15,65 @@ namespace PRL
         public const string PclReleasesUrl = "https://github.com/Hex-Dragon/PCL2/releases";
         /// <summary>OpenLauncher 上游项目（启动内核）</summary>
         public const string OpenLauncherUrl = "https://honghemc.cn/openlauncher/";
-        /// <summary>关于页显示的"项目主页"，默认打开 PCL2 上游。</summary>
-        public const string RepoUrl = PclUrl;
+
+        /// <summary>PRL 自己的 GitHub 仓库（更新与下载镜像的来源）。</summary>
+        public const string PrlRepoUrl = "https://github.com/helloword100/PoorRainLauncher_PRL";
+        public const string PrlRawUrl = "https://raw.githubusercontent.com/helloword100/PoorRainLauncher_PRL/main";
+        public const string PrlRawUrlMaster = "https://raw.githubusercontent.com/helloword100/PoorRainLauncher_PRL/master";
+        public const string PrlReleasesUrl = PrlRepoUrl + "/releases";
+        public const string PrlLatestReleaseUrl = PrlReleasesUrl + "/latest";
+
+        /// <summary>关于页显示的“项目主页”。</summary>
+        public const string RepoUrl = PrlRepoUrl;
 
         /// <summary>
-        /// PRL 是个人整合发行版，默认不连接任何自动更新源，避免把 PRL 覆盖成上游启动器。
-        /// 想启用自更新时，在 设置 → 更新 里手动添加自己的签名清单地址与公钥。
+        /// 人民的下载镜像 / 更新地址。
+        /// 更新清单可以放在仓库根目录或 release/ 目录；多个入口会并行尝试。
         /// </summary>
-        public static readonly string[] DefaultUpdateSources = new string[0];
+        public static readonly string[] DefaultUpdateSources =
+        {
+            PrlRawUrl + "/release/update.json",
+            PrlRawUrl + "/update.json",
+            PrlRawUrlMaster + "/release/update.json",
+            "https://cdn.jsdelivr.net/gh/helloword100/PoorRainLauncher_PRL@main/release/update.json",
+            "https://ghfast.top/" + PrlRawUrl + "/release/update.json",
+            "https://gh-proxy.com/" + PrlRawUrl + "/release/update.json",
+            "https://github.com/helloword100/PoorRainLauncher_PRL/releases/latest/download/update.json",
+        };
 
-        /// <summary>没有内置信任公钥；自更新必须由使用者明确添加自己的发布公钥。</summary>
+        /// <summary>PRL 自身的下载候选地址（Release 资产 + 国内镜像）。</summary>
+        public static string[] ReleaseDownloadUrls(string version)
+        {
+            var v = (version ?? "").Trim().TrimStart('v', 'V');
+            var direct = PrlRepoUrl + "/releases/download/v" + v + "/PRL.exe";
+            var directNoV = PrlRepoUrl + "/releases/download/" + v + "/PRL.exe";
+            return new[]
+            {
+                direct,
+                directNoV,
+                "https://ghfast.top/" + direct,
+                "https://ghfast.top/" + directNoV,
+                "https://gh-proxy.com/" + direct,
+                "https://github.com/helloword100/PoorRainLauncher_PRL/releases/latest/download/PRL.exe",
+            };
+        }
+
+        /// <summary>
+        /// 只对 PRL 自己的 GitHub 仓库允许无签名清单（HTTPS + SHA-256 校验）。
+        /// 其它更新源仍必须使用签名清单。
+        /// </summary>
+        public static bool IsOfficialUpdateSource(string url)
+        {
+            if (string.IsNullOrWhiteSpace(url)) return false;
+            var u = url.ToLowerInvariant();
+            return (u.Contains("raw.githubusercontent.com/helloword100/poorrainlauncher_prl") ||
+                    u.Contains("cdn.jsdelivr.net/gh/helloword100/poorrainlauncher_prl") ||
+                    u.Contains("github.com/helloword100/poorrainlauncher_prl") ||
+                    u.Contains("ghfast.top/https://raw.githubusercontent.com/helloword100/poorrainlauncher_prl") ||
+                    u.Contains("gh-proxy.com/https://raw.githubusercontent.com/helloword100/poorrainlauncher_prl"));
+        }
+
+        /// <summary>目前没有内置签名公钥；PRL 官方仓库允许未签名清单，第三方源仍建议配置公钥。</summary>
         public static readonly string[] TrustedKeys = new string[0];
 
         /// <summary>

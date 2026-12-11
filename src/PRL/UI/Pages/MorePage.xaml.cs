@@ -25,7 +25,9 @@ namespace PRL.UI.Pages
 
         public void OnShown() { }
 
-        void Repo_Click(object sender, RoutedEventArgs e) => Util.OpenUrl(Branding.PclUrl);
+        void Repo_Click(object sender, RoutedEventArgs e) => Util.OpenUrl(Branding.PrlRepoUrl);
+        void PrlRepo_Click(object sender, RoutedEventArgs e) => Util.OpenUrl(Branding.PrlRepoUrl);
+        void PrlDownload_Click(object sender, RoutedEventArgs e) => Util.OpenUrl(Branding.PrlLatestReleaseUrl);
         void Pcl_Click(object sender, RoutedEventArgs e) => Util.OpenUrl(Branding.PclUrl);
         void OpenLauncher_Click(object sender, RoutedEventArgs e) => Util.OpenUrl(Branding.OpenLauncherUrl);
         void DataDir_Click(object sender, RoutedEventArgs e) => Util.OpenFolder(Paths.DataDir);

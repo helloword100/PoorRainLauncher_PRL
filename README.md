@@ -67,7 +67,7 @@
 | 内存优化 | 回收 PRL 托管堆、压缩工作集；管理员模式可清理 Windows standby 缓存，不结束游戏 |
 | 音乐 / 存档 | 标题栏背景音乐（PRL\Musics / PCL\Musics），当前版本存档一键打包备份，快捷打开截图目录 |
 | PCL 百宝箱 | 下载中心（游戏 / Mod / 资源 / Java / PCL2 官方页 / 源体检）+ PCL 导入、内存优化、存档备份、音乐、截图、日志 |
-| 更新 | 继承 OpenLauncher 的签名清单更新机制，但 **默认不连接任何更新源**，避免把 PRL 覆盖成上游启动器 |
+| 更新 | PRL 官方 GitHub 仓库 + jsDelivr / ghfast 镜像；默认自动检查，下载 exe 强制 SHA-256 校验 |
 | 正版登录 | 内嵌 Microsoft Edge WebView2 登录页，登录后自动回到 PRL；WebView2 不可用时可在系统浏览器登录后粘贴回调地址 |
 
 ## 运行
@@ -125,6 +125,18 @@ PRL 默认不要求你先去 Azure 注册应用：
 
 PRL 不会接触你的微软密码；密码只输入在微软自己的页面里。账号刷新令牌使用 Windows DPAPI 加密保存在本机。
 
+## 更新与下载镜像
+
+- 项目仓库：https://github.com/helloword100/PoorRainLauncher_PRL
+- 更新清单（任一可用）：
+  - `https://raw.githubusercontent.com/helloword100/PoorRainLauncher_PRL/main/release/update.json`
+  - `https://cdn.jsdelivr.net/gh/helloword100/PoorRainLauncher_PRL@main/release/update.json`
+  - `https://ghfast.top/https://raw.githubusercontent.com/helloword100/PoorRainLauncher_PRL/main/release/update.json`
+- 发布资产：`https://github.com/helloword100/PoorRainLauncher_PRL/releases`
+- 国内镜像：`ghfast.top` / `gh-proxy.com` / jsDelivr（见 `Branding.cs`）
+
+更新清单可以直接放在仓库根目录或 `release/update.json`（仓库里已经准备好 2.0.3 的清单）。PRL 官方仓库允许无签名清单（只允许更新程序本身，不允许下发配置），下载 exe 后仍强制校验 SHA-256；第三方更新源请使用签名清单。发布时把 `PRL.exe` 作为 GitHub Release 资产上传，清单里的 `urls` 指向它即可。
+
 ## 编译
 
 需要 [.NET SDK](https://dotnet.microsoft.com/download)（8 或更新；本项目用 10.0.402 验证），不需要 Visual Studio。
@@ -137,7 +149,7 @@ PRL 不会接触你的微软密码；密码只输入在微软自己的页面里�
 
 ```text
 dist\PRL\PRL.exe
-dist\PRL-2.0.1-win-x64.zip
+dist\PRL-2.0.3-win-x64.zip
 ```
 
 只编译主程序：
@@ -154,7 +166,7 @@ src/PRL/
   Game/        版本 JSON、安装器、启动参数、Java、崩溃分析、服务器 Ping / 局域网扫描
   Accounts/    离线 / 微软 / 外置账号、皮肤
   Content/     Modrinth / CurseForge、本地 Mod、整合包
-  Update/      签名清单与自更新
+  Update/      签名清单 / 官方未签名清单与自更新
   UI/          PCL 风格壳、Styles、RainOverlay、各页面
   UI/Pages/    Launch / Download / Link / Settings / More / Versions / Instance ...
 docs/          合并说明、使用说明、上游发布与微软登录文档
@@ -166,10 +178,12 @@ tools/Release/ 上游 OpenLauncher 的发布工具（PRL 默认未配置签名�
 - **EasyTier 房间依赖共享节点**：PRL 会在首次创建/加入房间时释放内置 EasyTier 2.6.4；房主和加入者需要能连到同一个共享节点。默认填的是 PCL 社区节点，失效时在“联机 → 共享节点设置”换成你自己的。
 - **没有导入 PCL 的账号令牌**：PCL 的账号存储格式与 OpenLauncher 不兼容，也不适合在不了解格式的情况下强行读取；请在 PRL 里重新添加离线 / 微软 / 外置账号。
 - **PCL2 源码本身不可直接构建**：`MeloongCore` 子模块在提供的 zip 里是空目录，因此 PRL 没有链接 PCL2 程序集。
-- **默认关闭自动更新**：PRL 没有内置发布公钥。需要更新时，在 设置 → 更新 里添加你自己的签名清单地址与公钥。
+- **更新使用未签名清单**：只对 `helloword100/PoorRainLauncher_PRL` 官方仓库允许无签名 `update.json`，第三方源仍建议配置签名公钥；exe 始终校验 SHA-256。
 
 ## 版本
 
+- **2.0.3**：仓库地址修正为 `helloword100/PoorRainLauncher_PRL`。
+- **2.0.2**：GitHub 仓库 + jsDelivr / ghfast / gh-proxy 更新源与下载镜像；未签名官方清单支持。
 - **2.0.1**：自定义下载文件（URL + 文件名 + 目录 + 可选 SHA-1）。
 - **2.0.0**：圆形账号头像；单文件 exe 内置 WebView2 与 EasyTier 2.6.4；EasyTier 创建/加入房间；PCL 百宝箱与下载中心；背景音乐、存档备份、截图目录；内存优化；PCL 一键迁移。
 - **1.0.0**：PCL 风格主界面、OpenLauncher 启动内核、服务器列表 / 局域网扫描、基础 PCL 迁移。
@@ -183,156 +197,3 @@ tools/Release/ 上游 OpenLauncher 的发布工具（PRL 默认未配置签名�
 - 本启动器与 Mojang、Microsoft 无关；Minecraft 是 Mojang AB 的商标。
 
 雨一直下，方块一直在。
-
-PoorRain Launcher
-The convenience of PCL · The freedom of OpenLauncher
-
-Bringing PCL2's interface and interaction habits onto OpenLauncher's complete launch core.
-
-https://docs/screenshots/home.png
-
-PRL is a private integrated build. It is not an official PCL release, nor an official OpenLauncher release.
-The project is intended for personal learning and personal use only; before public distribution, please verify PCL2's "PCL Distribution Limited License" and OpenLauncher's GPL-3.0 obligations yourself. See NOTICE.md for details.
-
-What This Is
-The source code of PCL2 and OpenLauncher sit side by side on the desktop. PCL2's interface is mature and its interactions are smooth, but the MeloongCore submodule it depends on is not provided with the source package, so the whole package cannot be compiled directly. OpenLauncher, on the other hand, is a complete, compilable C# launcher core.
-
-So PRL's approach is:
-
-Learn the shell from PCL2: blue title bar, top navigation "Launch / Download / Multiplayer / Settings / More", left-side account and version bar, version cards, PCL toolbox, floating window animations, raindrop background.
-
-Use OpenLauncher as the core: version JSON merging, Vanilla / Forge / NeoForge / Fabric / Quilt / OptiFine installation, Microsoft / offline / external accounts, Modrinth / CurseForge, modpack import/export, crash analysis, mirror downloads, signed updates.
-
-Add features neither side has: PCL config and game directory migration, server list + Minecraft Server List Ping, LAN world scanning, quick server join, raindrop decorative controls.
-
-PCL2's code was not directly stuffed into the compiled output; PCL2 is a VB/WPF project with missing submodules, and PRL only borrows its design language and interaction structure. docs/合并说明.md records the specific boundaries.
-
-Screenshots
-Home	Multiplayer
-https://docs/screenshots/home.png	https://docs/screenshots/link.png
-Version Selection	Settings
-https://docs/screenshots/versions.png	https://docs/screenshots/settings.png
-PCL Toolbox
-https://docs/screenshots/toolbox.png
-Features
-Module	PRL 2.0
-Launch	One-click launch, automatic file completion, automatic Java selection, automatic memory allocation, version isolation, custom window, minimize / hide / close after launch, real-time logs, crash analysis
-Accounts	Offline accounts, Microsoft premium (web login by default, or use your own Azure Client ID for device code flow), external login (authlib-injector), skin avatars
-Game Download	Release / Snapshot / Ancient / April Fools versions, Forge / NeoForge / Fabric / Quilt / OptiFine, real-time version list
-Custom Download	URL + filename + target directory (PRL download directory / version / mods / resource packs / shaders / custom), optional SHA-1, with task progress
-Community Resources	Search Mods / Modpacks / Resource Packs / Shaders / Data Packs on Modrinth + CurseForge, Chinese name search, automatic dependency resolution
-Modpacks	Import .mrpack / CurseForge .zip, export .mrpack
-Multiplayer	Server list, MOTD / version / online player count / latency, server icons, LAN world scanning, quick server join; EasyTier rooms: create / join via invite code / port forwarding
-PCL Migration	Automatically scan PCL folders on the desktop / disk root, one-click read of the current version from PCL.ini and Java / JVM / memory / game window settings from PCL/Setup.ini
-Personalization	Rounded windows, PCL blue theme, 8 theme colors, background images, raindrop Hero animation
-Memory Optimization	Reclaim PRL managed heap, compress working set; admin mode can clean Windows standby cache without terminating the game
-Music / Saves	Title bar background music (PRL\Musics / PCL\Musics), one-click packaged backup of the current version's saves, quick open of the screenshot directory
-PCL Toolbox	Download center (games / mods / resources / Java / PCL2 official page / source health check) + PCL import, memory optimization, save backup, music, screenshots, logs
-Updates	Inherits OpenLauncher's signed manifest update mechanism, but does not connect to any update source by default, to avoid overwriting PRL with the upstream launcher
-Premium Login	Embedded Microsoft Edge WebView2 login page, automatically returns to PRL after login; if WebView2 is unavailable, log in via the system browser and paste the callback address
-Running
-The release package is a single PRL.exe. Windows 10 / 11 comes with .NET Framework 4.8; Microsoft web login requires Microsoft Edge WebView2 Runtime on the system (Win10/11 usually already has it installed with Edge).
-
-text
-PRL.exe        ← Only this one file is needed to run
-README.md      ← Optional
-LICENSE        ← Optional
-NOTICE.md      ← Optional
-Place PRL.exe in any writable directory and double-click it. Game files are by default in .minecraft next to the exe; configs, accounts, logs, and WebView2 cache are all in the PRL folder next to the exe.
-
-The single file already embeds WebView2's managed DLLs and native Loader. The first time Microsoft login is opened, the Loader will be extracted to PRL\cache\webview2\; WebView2 Runtime is still required on the system.
-
-Importing from PCL
-Home → PCL Toolbox → Import Game Directory from PCL, select the PCL folder (which contains .minecraft) or .minecraft itself.
-
-You can also use the command line directly:
-
-powershell
-.\PRL.exe --import-pcl "E:\PCL"
-This will:
-
-Add E:\PCL\.minecraft to the game directory list;
-
-Read Version: from PCL.ini and select the corresponding version;
-
-If PCL\Setup.ini exists, import the valid Java path, JVM arguments, and window width/height from it;
-
-Not modify any of PCL's own files.
-
-Command Line
-text
-PRL.exe --page launch|download|link|settings|more
-PRL.exe --page versions
-PRL.exe --page toolbox
-PRL.exe --page instance [subpage]
-PRL.exe --page modsearch
-PRL.exe --import-pcl "E:\PCL"
-Microsoft Premium Login
-PRL does not require you to register an Azure app first by default:
-
-Accounts → Microsoft Premium opens an embedded Microsoft Edge WebView2 login page;
-
-After completing login on the Microsoft page, PRL automatically catches the callback and goes through Xbox → Minecraft verification;
-
-If your machine does not have WebView2, or the Microsoft page refuses to be embedded, you can click "Open in System Browser", log in, and paste the final redirect address https://login.live.com/oauth20_desktop.srf?code=... back into PRL;
-
-This compatibility chain uses the public client ID of Minecraft Java Edition (00000000402b5328), not a PRL-private Azure app, and may be adjusted by Microsoft in the future;
-
-If you have your own Azure Client ID, fill it in under Settings → Account, and PRL will automatically switch to the device code flow, making token refresh more stable.
-
-PRL does not touch your Microsoft password; the password is only entered on Microsoft's own page. Account refresh tokens are encrypted and stored locally using Windows DPAPI.
-
-Building
-Requires .NET SDK (8 or newer; this project was verified with 10.0.402). Visual Studio is not required.
-
-powershell
-.\build.ps1
-Output:
-
-text
-dist\PRL\PRL.exe
-dist\PRL-2.0.1-win-x64.zip
-Build only the main program:
-
-powershell
-dotnet build .\src\PRL\PRL.csproj -c Release
-Directory
-text
-src/PRL/
-  Core/        JSON, HTTP, mirrors, downloader, settings, paths, PCL import
-  Game/        Version JSON, installers, launch arguments, Java, crash analysis, server Ping / LAN scanning
-  Accounts/    Offline / Microsoft / external accounts, skins
-  Content/     Modrinth / CurseForge, local mods, modpacks
-  Update/      Signed manifests and self-update
-  UI/          PCL-style shell, Styles, RainOverlay, pages
-  UI/Pages/    Launch / Download / Link / Settings / More / Versions / Instance ...
-docs/          Merge notes, usage instructions, upstream release and Microsoft login docs
-tools/Release/ Upstream OpenLauncher release tools (PRL has no signing key configured by default)
-Known Boundaries
-EasyTier rooms depend on shared nodes: PRL will extract the bundled EasyTier 2.6.4 on first room creation/join; the host and joiners need to be able to connect to the same shared node. The default is the PCL community node; if it fails, change it to your own under "Multiplayer → Shared Node Settings".
-
-PCL account tokens are not imported: PCL's account storage format is incompatible with OpenLauncher, and it is not appropriate to force-read it without understanding the format; please re-add offline / Microsoft / external accounts in PRL.
-
-PCL2 source itself cannot be built directly: the MeloongCore submodule is an empty directory in the provided zip, so PRL does not link against PCL2 assemblies.
-
-Auto-update is disabled by default: PRL has no built-in release public key. To update, add your own signed manifest address and public key under Settings → Updates.
-
-Versions
-2.0.1: Custom download files (URL + filename + directory + optional SHA-1).
-
-2.0.0: Circular account avatars; single-file exe with embedded WebView2 and EasyTier 2.6.4; EasyTier create/join rooms; PCL Toolbox and download center; background music, save backup, screenshot directory; memory optimization; one-click PCL migration.
-
-1.0.0: PCL-style main interface, OpenLauncher launch core, server list / LAN scanning, basic PCL migration.
-
-License and Acknowledgements
-Launch core: OpenLauncher, GPL-3.0. PRL's modifications and source code are provided under GPL-3.0.
-
-Interface and interaction reference: Plain Craft Launcher 2 (PCL2), copyright belongs to 龙腾猫跃 / Hex-Dragon. PRL is not an official PCL release; PCL2 source code is not redistributed with PRL binaries. Before public distribution, please read PCL's "PCL Distribution Limited License" and "Repository Fair Use Guidelines".
-
-Download and account ecosystem: BMCLAPI (bangbang93), MCIM, Modrinth, CurseForge, authlib-injector (yushijinhun), Fabric, Quilt, Forge, NeoForge, Mojang.
-
-Multiplayer rooms: EasyTier (LGPL-3.0), extracted from the exe on first use, no additional download required.
-
-This launcher is not affiliated with Mojang or Microsoft; Minecraft is a trademark of Mojang AB.
-
-The rain keeps falling, the blocks keep going.

@@ -38,6 +38,7 @@ Write-Output "源码临时目录：$stageRoot"
 New-Item -ItemType Directory -Force $stageRoot | Out-Null
 Copy-Item "$root\src" (Join-Path $stageRoot 'src') -Recurse -Force
 Copy-Item "$root\docs" (Join-Path $stageRoot 'docs') -Recurse -Force
+Copy-Item "$root\release" (Join-Path $stageRoot 'release') -Recurse -Force
 Copy-Item "$root\tools" (Join-Path $stageRoot 'tools') -Recurse -Force
 foreach ($f in 'README.md','LICENSE','NOTICE.md','build.ps1','publish.ps1','.gitignore') {
     Copy-Item (Join-Path $root $f) $stageRoot -Force

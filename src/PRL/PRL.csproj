@@ -10,7 +10,7 @@
     <RootNamespace>PRL</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\icon.ico</ApplicationIcon>
-    <Version>2.0.1</Version>
+    <Version>2.0.3</Version>
     <Product>PoorRain Launcher</Product>
     <Description>基于 OpenLauncher 内核、PCL 风格界面的 Minecraft 启动器</Description>
     <Copyright>PRL contributors. OpenLauncher GPL-3.0; PCL2 interface inspiration.</Copyright>

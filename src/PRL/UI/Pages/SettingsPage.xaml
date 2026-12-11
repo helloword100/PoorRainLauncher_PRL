@@ -195,7 +195,8 @@
                             <Button x:Name="CheckUpdateBtn" Content="检查更新" Style="{StaticResource Primary}" HorizontalAlignment="Right" Click="CheckUpdate_Click"/>
                         </Grid>
                         <CheckBox x:Name="AutoUpdate" Style="{StaticResource Switch}" Content="启动时自动检查更新" Click="Any_Changed"/>
-                        <TextBlock Text="额外的更新源（每行一个 update.json 地址，可填自建镜像 / 社区维护地址）" Style="{StaticResource Sub}" Margin="0,10,0,4"/>
+                        <TextBlock Text="内置更新：github.com/helloword100/PoorRainLauncher_PRL（raw / jsDelivr / ghfast / gh-proxy）" Style="{StaticResource Sub}" Margin="0,6,0,2"/>
+                        <TextBlock Text="额外的更新源（每行一个 update.json 地址，可填自建镜像 / 社区维护地址）" Style="{StaticResource Sub}" Margin="0,6,0,4"/>
                         <TextBox x:Name="UpdateSources" AcceptsReturn="True" TextWrapping="NoWrap" Height="70" VerticalContentAlignment="Top" LostFocus="Any_Changed"/>
                         <Grid Margin="0,12,0,6">
                             <TextBlock Text="信任的发布者" FontWeight="SemiBold" VerticalAlignment="Center"/>

@@ -69,6 +69,15 @@
                                 <TextBlock Text="打开 PCL2 上游发布页" Style="{StaticResource Sub}" FontSize="10.5" Margin="0,5,0,0"/>
                             </StackPanel>
                         </Button>
+                        <Button Style="{StaticResource BaseButton}" HorizontalContentAlignment="Stretch" Margin="0,0,8,8" Padding="12,10" Click="PrlDownload_Click">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE896;" Style="{StaticResource Icon}" Foreground="{DynamicResource Accent}" Margin="0,1,8,0"/>
+                                    <TextBlock Text="PRL 最新版" FontWeight="SemiBold"/>
+                                </StackPanel>
+                                <TextBlock Text="GitHub Release / 人民的下载镜像" Style="{StaticResource Sub}" FontSize="10.5" Margin="0,5,0,0"/>
+                            </StackPanel>
+                        </Button>
                         <Button Style="{StaticResource BaseButton}" HorizontalContentAlignment="Stretch" Margin="0,0,0,8" Padding="12,10" Click="Ping_Click">
                             <StackPanel>
                                 <StackPanel Orientation="Horizontal">

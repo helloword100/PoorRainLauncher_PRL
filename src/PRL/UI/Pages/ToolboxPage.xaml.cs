@@ -42,6 +42,8 @@ namespace PRL.UI.Pages
 
         void PclDownload_Click(object sender, RoutedEventArgs e) => Util.OpenUrl(Branding.PclReleasesUrl);
 
+        void PrlDownload_Click(object sender, RoutedEventArgs e) => Util.OpenUrl(Branding.PrlLatestReleaseUrl);
+
         async void Ping_Click(object sender, RoutedEventArgs e) => await MainWindow.Current.LaunchPage.PingSourcesAsync();
 
         async void Import_Click(object sender, RoutedEventArgs e) => await MainWindow.Current.LaunchPage.ImportPclInteractiveAsync();
