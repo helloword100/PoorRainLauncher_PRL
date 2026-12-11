@@ -1,18 +1,18 @@
 ﻿{
     "app":  "PRL",
-    "version":  "2.0.3",
-    "published":  "2026-12-11T14:06:26Z",
-    "notes":  "PRL 2.0.3：修正仓库地址为 helloword100/PoorRainLauncher_PRL；接入 GitHub、jsDelivr、ghfast、gh-proxy 更新源与下载镜像。",
+    "version":  "2.0.4",
+    "published":  "2026-12-11T14:29:24Z",
+    "notes":  "PRL 2.0.4：新增 PCL / OpenLauncher 双模式、可编排组件主页、壁纸定义；版本下载新增人民镜像（光速）并优先国内镜像。",
     "file":  {
                  "name":  "PRL.exe",
-                 "size":  12326912,
-                 "sha256":  "8784955568d061cae9293ce7cbad518662c7ff699ebe6b9d515422d8d224692f",
+                 "size":  12357632,
+                 "sha256":  "ee9189a3dbaa9ecd11b61deb30c54665af499062865ba8f519ce5f5269da818f",
                  "urls":  [
                               "https://raw.githubusercontent.com/helloword100/PoorRainLauncher_PRL/main/PRL.exe",
                               "https://ghfast.top/https://raw.githubusercontent.com/helloword100/PoorRainLauncher_PRL/main/PRL.exe",
                               "https://gh-proxy.com/https://raw.githubusercontent.com/helloword100/PoorRainLauncher_PRL/main/PRL.exe",
-                              "https://github.com/helloword100/PoorRainLauncher_PRL/releases/download/v2.0.3/PRL.exe",
-                              "https://github.com/helloword100/PoorRainLauncher_PRL/releases/download/2.0.3/PRL.exe",
+                              "https://github.com/helloword100/PoorRainLauncher_PRL/releases/download/v2.0.4/PRL.exe",
+                              "https://github.com/helloword100/PoorRainLauncher_PRL/releases/download/2.0.4/PRL.exe",
                               "https://github.com/helloword100/PoorRainLauncher_PRL/releases/latest/download/PRL.exe"
                           ]
              }

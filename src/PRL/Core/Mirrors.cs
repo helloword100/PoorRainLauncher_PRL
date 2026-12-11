@@ -28,6 +28,20 @@ namespace PRL.Core
     {
         public static readonly MirrorRule[] Builtin =
         {
+            // 人民镜像 / 光速镜像（社区维护，BMCLAPI 兼容路由）
+            new MirrorRule("game", "人民镜像", "https://piston-meta.mojang.com/", "https://mirror.hkmc.online/"),
+            new MirrorRule("game", "人民镜像", "https://launchermeta.mojang.com/", "https://mirror.hkmc.online/"),
+            new MirrorRule("game", "人民镜像", "https://piston-data.mojang.com/", "https://mirror.hkmc.online/"),
+            new MirrorRule("game", "人民镜像", "https://launcher.mojang.com/", "https://mirror.hkmc.online/"),
+            new MirrorRule("game", "人民镜像", "https://resources.download.minecraft.net/", "https://mirror.hkmc.online/assets/"),
+            new MirrorRule("game", "人民镜像", "https://libraries.minecraft.net/", "https://mirror.hkmc.online/maven/"),
+            new MirrorRule("game", "人民镜像", "https://maven.minecraftforge.net/", "https://mirror.hkmc.online/maven/"),
+            new MirrorRule("game", "人民镜像", "https://files.minecraftforge.net/maven/", "https://mirror.hkmc.online/maven/"),
+            new MirrorRule("game", "人民镜像", "https://maven.neoforged.net/releases/", "https://mirror.hkmc.online/maven/"),
+            new MirrorRule("game", "人民镜像", "https://meta.fabricmc.net/", "https://mirror.hkmc.online/fabric-meta/"),
+            new MirrorRule("game", "人民镜像", "https://maven.fabricmc.net/", "https://mirror.hkmc.online/maven/"),
+            new MirrorRule("game", "人民镜像", "https://maven.quiltmc.org/repository/release/", "https://mirror.hkmc.online/maven/"),
+            new MirrorRule("game", "人民镜像", "https://authlib-injector.yushi.moe/", "https://mirror.hkmc.online/mirrors/authlib-injector/"),
             // BMCLAPI（bangbang93 维护的公益镜像）
             new MirrorRule("game", "BMCLAPI", "https://piston-meta.mojang.com/", "https://bmclapi2.bangbang93.com/"),
             new MirrorRule("game", "BMCLAPI", "https://launchermeta.mojang.com/", "https://bmclapi2.bangbang93.com/"),

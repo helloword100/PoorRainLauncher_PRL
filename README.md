@@ -27,7 +27,7 @@
 
 - **启动**：一键启动，自动补全文件、选择 Java、分配内存；版本隔离；启动后最小化 / 隐藏 / 关闭；实时日志和崩溃分析。
 - **账号**：离线账号、微软正版网页登录、外置登录（authlib-injector）、皮肤头像。
-- **下载**：原版 / 快照 / 远古版，Forge / NeoForge / Fabric / Quilt / OptiFine；Mod、整合包、资源包、光影、数据包；自定义 URL 下载文件。
+- **下载**：原版 / 快照 / 远古版，Forge / NeoForge / Fabric / Quilt / OptiFine；Mod、整合包、资源包、光影、数据包；自定义 URL 下载文件。版本下载源：BMCLAPI / MCIM / 人民镜像（光速）。
 - **PCL 百宝箱**：PCL 游戏目录导入、内存优化、存档备份、背景音乐、截图目录、日志、PCL2 官方下载入口、下载源体检。
 - **联机**：服务器列表、MOTD / 人数 / 延迟、局域网扫描、一键进服；EasyTier 创建 / 加入房间（需要可用共享节点）。
 - **界面**：PCL 风格导航、圆角窗口、圆形账号头像、8 套主题色、背景图、雨滴动效。
@@ -63,7 +63,7 @@
 | 整合包 | 导入 `.mrpack` / CurseForge `.zip`，导出 `.mrpack` |
 | 联机 | 服务器列表、MOTD / 版本 / 在线人数 / 延迟、服务器图标、局域网世界扫描、快速进服；**EasyTier 房间：创建 / 邀请码加入 / 端口转发** |
 | PCL 迁移 | 自动扫描桌面 / 磁盘根目录的 PCL 文件夹，一键读取 `PCL.ini` 当前版本和 `PCL/Setup.ini` 的 Java / JVM / 内存 / 游戏窗口设置 |
-| 个性化 | 圆角窗口、PCL 蓝主题、8 套主题色、背景图、雨滴 Hero 动效 |
+| 个性化 | 圆角窗口、PCL / OpenLauncher 双模式、可编排组件主页、壁纸定义（本地路径或 URL）、8 套主题色、雨滴 Hero 动效 |
 | 内存优化 | 回收 PRL 托管堆、压缩工作集；管理员模式可清理 Windows standby 缓存，不结束游戏 |
 | 音乐 / 存档 | 标题栏背景音乐（PRL\Musics / PCL\Musics），当前版本存档一键打包备份，快捷打开截图目录 |
 | PCL 百宝箱 | 下载中心（游戏 / Mod / 资源 / Java / PCL2 官方页 / 源体检）+ PCL 导入、内存优化、存档备份、音乐、截图、日志 |
@@ -135,7 +135,7 @@ PRL 不会接触你的微软密码；密码只输入在微软自己的页面里�
 - 发布资产：`https://github.com/helloword100/PoorRainLauncher_PRL/releases`
 - 国内镜像：`ghfast.top` / `gh-proxy.com` / jsDelivr（见 `Branding.cs`）
 
-更新清单可以直接放在仓库根目录或 `release/update.json`（仓库里已经准备好 2.0.3 的清单）。PRL 官方仓库允许无签名清单（只允许更新程序本身，不允许下发配置），下载 exe 后仍强制校验 SHA-256；第三方更新源请使用签名清单。发布时把 `PRL.exe` 作为 GitHub Release 资产上传，清单里的 `urls` 指向它即可。
+更新清单可以直接放在仓库根目录或 `release/update.json`（仓库里已经准备好 2.0.4 的清单）。PRL 官方仓库允许无签名清单（只允许更新程序本身，不允许下发配置），下载 exe 后仍强制校验 SHA-256；第三方更新源请使用签名清单。发布时把 `PRL.exe` 作为 GitHub Release 资产上传，清单里的 `urls` 指向它即可。
 
 ## 编译
 
@@ -149,7 +149,7 @@ PRL 不会接触你的微软密码；密码只输入在微软自己的页面里�
 
 ```text
 dist\PRL\PRL.exe
-dist\PRL-2.0.3-win-x64.zip
+dist\PRL-2.0.4-win-x64.zip
 ```
 
 只编译主程序：
@@ -182,6 +182,7 @@ tools/Release/ 上游 OpenLauncher 的发布工具（PRL 默认未配置签名�
 
 ## 版本
 
+- **2.0.4**：新增壁纸定义、PCL / OpenLauncher 双模式、可编排组件主页（可加新组件）；“人民镜像 / 光速镜像”版本下载优先走国内镜像。
 - **2.0.3**：仓库地址修正为 `helloword100/PoorRainLauncher_PRL`。
 - **2.0.2**：GitHub 仓库 + jsDelivr / ghfast / gh-proxy 更新源与下载镜像；未签名官方清单支持。
 - **2.0.1**：自定义下载文件（URL + 文件名 + 目录 + 可选 SHA-1）。

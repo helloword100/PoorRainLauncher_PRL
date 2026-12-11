@@ -26,6 +26,7 @@ namespace PRL
         DispatcherTimer _toastTimer;
 
         public LaunchPage LaunchPage { get; private set; }
+        public HomeDashboardPage DashboardPage { get; private set; }
         public DownloadPage DownloadPage { get; private set; }
         public LinkPage LinkPage { get; private set; }
         public SettingsPage SettingsPage { get; private set; }
@@ -53,6 +54,7 @@ namespace PRL
             TaskManager.Finished += OnTaskFinished;
 
             LaunchPage = new LaunchPage();
+            DashboardPage = new HomeDashboardPage();
             DownloadPage = new DownloadPage();
             LinkPage = new LinkPage();
             SettingsPage = new SettingsPage();
@@ -65,6 +67,7 @@ namespace PRL
 
             ApplyBackground();
             NavLaunch.IsChecked = true;
+            ApplyUiMode();
             OpenStartupPage();
 
             // 便捷命令行：--import-pcl "D:\PCL" 直接迁移 PCL 目录
@@ -97,10 +100,77 @@ namespace PRL
         }
 
         // ---------- 导航 ----------
+        bool _syncingLayout;
+
         void Nav_Checked(object sender, RoutedEventArgs e)
         {
             _tab = (RadioButton)sender;
             Show(_stacks[_tab].Peek());
+            if (!_syncingLayout)
+            {
+                _syncingLayout = true;
+                try
+                {
+                    var rail = RailFor(TabName(_tab));
+                    if (rail != null) rail.IsChecked = true;
+                }
+                finally { _syncingLayout = false; }
+            }
+        }
+
+        void Rail_Checked(object sender, RoutedEventArgs e)
+        {
+            if (_syncingLayout || !(sender is RadioButton rb)) return;
+            _syncingLayout = true;
+            try { GoTab((string)rb.Tag); }
+            finally { _syncingLayout = false; }
+        }
+
+        static string TabName(RadioButton rb)
+        {
+            if (rb == null) return "launch";
+            if (rb.Name == "NavDownload") return "download";
+            if (rb.Name == "NavLink") return "link";
+            if (rb.Name == "NavSettings") return "settings";
+            if (rb.Name == "NavMore") return "more";
+            return "launch";
+        }
+
+        RadioButton RailFor(string name) => name switch
+        {
+            "download" => RailDownload,
+            "link" => RailLink,
+            "settings" => RailSettings,
+            "more" => RailMore,
+            _ => RailLaunch
+        };
+
+        public void ApplyUiMode()
+        {
+            bool open = string.Equals(Settings.UiMode, "open", StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(Settings.UiMode, "classic", StringComparison.OrdinalIgnoreCase);
+            TopNav.Visibility = open ? Visibility.Collapsed : Visibility.Visible;
+            NavRail.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+            if (ModeTag != null) ModeTag.Text = open ? "OpenLauncher" : "PCL";
+            if (open)
+            {
+                _syncingLayout = true;
+                try { var rail = RailFor(TabName(_tab)); if (rail != null) rail.IsChecked = true; }
+                finally { _syncingLayout = false; }
+            }
+            ApplyHomeMode(open);
+        }
+
+        public void ApplyHomeMode() => ApplyHomeMode(string.Equals(Settings.UiMode, "open", StringComparison.OrdinalIgnoreCase) ||
+                                                     string.Equals(Settings.UiMode, "classic", StringComparison.OrdinalIgnoreCase));
+
+        void ApplyHomeMode(bool open)
+        {
+            bool dashboard = open || string.Equals(Settings.HomeMode, "dashboard", StringComparison.OrdinalIgnoreCase);
+            var root = dashboard ? (FrameworkElement)DashboardPage : LaunchPage;
+            _stacks[NavLaunch] = new Stack<FrameworkElement>(new FrameworkElement[] { root });
+            if (_tab == NavLaunch) Show(root);
+            if (dashboard) DashboardPage.OnShown();
         }
 
         void Show(FrameworkElement page)
@@ -375,10 +445,12 @@ namespace PRL
         }
 
         // ---------- 背景 ----------
-        public void ApplyBackground()
+        public async void ApplyBackground()
         {
-            var img = Theme.LoadImage(Settings.BackgroundImage, 1920);
+            var path = await WallpaperStore.ResolveAsync(Settings.BackgroundImage);
+            var img = Theme.LoadImage(path, 1920);
             BgImage.Source = img;
+            BgImage.Opacity = Settings.BackgroundOpacity / 100.0;
             BgImage.Visibility = img == null ? Visibility.Collapsed : Visibility.Visible;
         }
 

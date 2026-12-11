@@ -94,6 +94,12 @@ namespace PRL.Core
 
         public static string ThemeColor { get => Get("ui.theme", "#2F7BF5"); set => Set("ui.theme", value); }
         public static string BackgroundImage { get => Get("ui.background"); set => Set("ui.background", value); }
+        /// <summary>pcl：PCL 外壳；open：OpenLauncher 外壳（左侧导航 + 组件主页）</summary>
+        public static string UiMode { get => Get("ui.mode", "pcl"); set => Set("ui.mode", value); }
+        /// <summary>pcl：PCL 主页；dashboard：可编排组件主页</summary>
+        public static string HomeMode { get => Get("ui.home", "pcl"); set => Set("ui.home", value); }
+        /// <summary>壁纸不透明度，5~80</summary>
+        public static int BackgroundOpacity { get => Math.Max(5, Math.Min(80, GetInt("ui.backgroundOpacity", 18))); set => Set("ui.backgroundOpacity", Math.Max(5, Math.Min(80, value))); }
 
         public static bool AutoCheckUpdate { get => GetBool("update.auto", true); set => Set("update.auto", value); }
 

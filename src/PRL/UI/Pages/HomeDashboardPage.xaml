@@ -1,0 +1,27 @@
+<UserControl x:Class="PRL.UI.Pages.HomeDashboardPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="22,16,22,24">
+            <Grid Margin="0,0,0,14">
+                <StackPanel>
+                    <TextBlock Text="主页" Style="{StaticResource H1}"/>
+                    <TextBlock x:Name="Subtitle" Text="可编排的小组件主页" Style="{StaticResource Sub}" Margin="0,3,0,0"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <Button Content="自定义链接" Click="Link_Click" Margin="0,0,6,0"/>
+                    <Button x:Name="AddButton" Content="添加组件" Style="{StaticResource Primary}" Click="Add_Click" Margin="0,0,8,0"/>
+                    <Button x:Name="EditButton" Content="编辑组件" Click="Edit_Click"/>
+                </StackPanel>
+            </Grid>
+            <WrapPanel x:Name="WidgetPanel"/>
+            <Border x:Name="EmptyBox" Style="{StaticResource CardBox}" Visibility="Collapsed">
+                <StackPanel HorizontalAlignment="Center" Margin="0,24">
+                    <TextBlock Text="&#xE7B8;" FontFamily="{StaticResource Icons}" FontSize="34" Foreground="{DynamicResource AccentSoft2}" HorizontalAlignment="Center"/>
+                    <TextBlock Text="主页还没有组件" HorizontalAlignment="Center" Margin="0,8,0,2"/>
+                    <TextBlock Text="点右上角“添加组件”，把账号、启动、版本、链接等放上来。" Style="{StaticResource Sub}" HorizontalAlignment="Center"/>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -48,13 +48,16 @@
                                 <Border Background="#2EFFFFFF" BorderBrush="#44FFFFFF" BorderThickness="1" CornerRadius="4" Padding="5,1" Margin="8,2,0,0" VerticalAlignment="Center">
                                     <TextBlock x:Name="VersionTag" Text="v1.0" Foreground="White" FontSize="9.5"/>
                                 </Border>
+                                <Border Background="#2EFFFFFF" BorderBrush="#44FFFFFF" BorderThickness="1" CornerRadius="4" Padding="5,1" Margin="5,2,0,0" VerticalAlignment="Center">
+                                    <TextBlock x:Name="ModeTag" Text="PCL" Foreground="#E8FFFFFF" FontSize="9.5"/>
+                                </Border>
                             </StackPanel>
                             <TextBlock Text="PCL 的顺手 · OpenLauncher 的自由" Foreground="#B9FFFFFF" FontSize="10" Margin="0,1,0,0"/>
                         </StackPanel>
                     </StackPanel>
 
                     <!-- 顶部导航 -->
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" WindowChrome.IsHitTestVisibleInChrome="True">
+                    <StackPanel x:Name="TopNav" Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" WindowChrome.IsHitTestVisibleInChrome="True">
                         <RadioButton x:Name="NavLaunch" GroupName="nav" Style="{StaticResource TopNav}" Tag="&#xE768;" Content="启动" Checked="Nav_Checked"/>
                         <RadioButton x:Name="NavDownload" GroupName="nav" Style="{StaticResource TopNav}" Tag="&#xE896;" Content="下载" Checked="Nav_Checked"/>
                         <RadioButton x:Name="NavLink" GroupName="nav" Style="{StaticResource TopNav}" Tag="&#xE774;" Content="联机" Checked="Nav_Checked"/>
@@ -95,11 +98,38 @@
 
         <!-- ================= 页面区域 ================= -->
         <Grid Grid.Row="1">
-            <Image x:Name="BgImage" Stretch="UniformToFill" Opacity="0.18" IsHitTestVisible="False"/>
-            <ContentControl x:Name="PageHost" Focusable="False"/>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- 经典界面：左侧主导航（PCL 风格时隐藏） -->
+            <Border x:Name="NavRail" Grid.Column="0" Width="72" Background="{DynamicResource Card}"
+                    BorderBrush="{DynamicResource Line}" BorderThickness="0,0,1,0" Visibility="Collapsed">
+                <StackPanel Margin="0,18,0,0" HorizontalAlignment="Center">
+                    <RadioButton x:Name="RailLaunch" GroupName="rail" Style="{StaticResource RailNav}" Tag="launch" ToolTip="启动" Checked="Rail_Checked">
+                        <TextBlock Text="&#xE768;" FontFamily="{StaticResource Icons}" FontSize="20"/>
+                    </RadioButton>
+                    <RadioButton x:Name="RailDownload" GroupName="rail" Style="{StaticResource RailNav}" Tag="download" ToolTip="下载" Checked="Rail_Checked">
+                        <TextBlock Text="&#xE896;" FontFamily="{StaticResource Icons}" FontSize="20"/>
+                    </RadioButton>
+                    <RadioButton x:Name="RailLink" GroupName="rail" Style="{StaticResource RailNav}" Tag="link" ToolTip="联机" Checked="Rail_Checked">
+                        <TextBlock Text="&#xE774;" FontFamily="{StaticResource Icons}" FontSize="20"/>
+                    </RadioButton>
+                    <RadioButton x:Name="RailSettings" GroupName="rail" Style="{StaticResource RailNav}" Tag="settings" ToolTip="设置" Checked="Rail_Checked">
+                        <TextBlock Text="&#xE713;" FontFamily="{StaticResource Icons}" FontSize="20"/>
+                    </RadioButton>
+                    <RadioButton x:Name="RailMore" GroupName="rail" Style="{StaticResource RailNav}" Tag="more" ToolTip="更多" Checked="Rail_Checked">
+                        <TextBlock Text="&#xE712;" FontFamily="{StaticResource Icons}" FontSize="20"/>
+                    </RadioButton>
+                </StackPanel>
+            </Border>
+
+            <Image x:Name="BgImage" Grid.Column="1" Stretch="UniformToFill" Opacity="0.18" IsHitTestVisible="False"/>
+            <ContentControl x:Name="PageHost" Grid.Column="1" Focusable="False"/>
 
             <!-- 任务抽屉 -->
-            <Grid x:Name="TaskLayer" Visibility="Collapsed">
+            <Grid x:Name="TaskLayer" Grid.ColumnSpan="2" Visibility="Collapsed">
                 <Border Background="#33101828" MouseDown="TaskLayer_MouseDown"/>
                 <Border HorizontalAlignment="Right" Width="380" Background="{DynamicResource Card}" BorderBrush="{DynamicResource Line}" BorderThickness="1,0,0,0">
                     <DockPanel>
@@ -154,7 +184,7 @@
             </Grid>
 
             <!-- 底部提示 -->
-            <Border x:Name="ToastBox" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,28"
+            <Border x:Name="ToastBox" Grid.ColumnSpan="2" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,28"
                     Background="#F01F2633" CornerRadius="20" Padding="18,10" Visibility="Collapsed" IsHitTestVisible="False" MaxWidth="620">
                 <StackPanel Orientation="Horizontal">
                     <TextBlock x:Name="ToastIcon" Text="&#xE946;" FontFamily="{StaticResource Icons}" Foreground="White" VerticalAlignment="Center" Margin="0,1,9,0"/>

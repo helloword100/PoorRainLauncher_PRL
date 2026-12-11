@@ -101,6 +101,14 @@ namespace PRL.UI.Pages
             MsClientId.Text = Settings.MicrosoftClientId;
             CfKey.Text = Settings.CurseForgeApiKey;
             ThemeHex.Text = Settings.ThemeColor;
+            bool openMode = string.Equals(Settings.UiMode, "open", StringComparison.OrdinalIgnoreCase) ||
+                            string.Equals(Settings.UiMode, "classic", StringComparison.OrdinalIgnoreCase);
+            UiModeBox.SelectedIndex = openMode ? 1 : 0;
+            HomeModeBox.SelectedIndex = string.Equals(Settings.HomeMode, "dashboard", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
+            HomeModeBox.IsEnabled = !openMode;
+            WallpaperSource.Text = Settings.BackgroundImage;
+            WallpaperOpacity.Value = Settings.BackgroundOpacity;
+            WallpaperOpacityText.Text = Settings.BackgroundOpacity + "%";
 
             AutoUpdate.IsChecked = Settings.AutoCheckUpdate;
             UpdateSources.Text = string.Join(Environment.NewLine, Settings.ExtraList("update.sources"));
@@ -284,18 +292,68 @@ namespace PRL.UI.Pages
             catch { ThemeHex.Text = Settings.ThemeColor; }
         }
 
+        void UiMode_Changed(object sender, SelectionChangedEventArgs e)
+        {
+            if (_loading) return;
+            var mode = ((UiModeBox.SelectedItem as ComboBoxItem)?.Tag as string) ?? "pcl";
+            Settings.UiMode = mode;
+            bool open = mode == "open";
+            HomeModeBox.IsEnabled = !open;
+            MainWindow.Current.ApplyUiMode();
+            Dialogs.Toast(open ? "已切换为 OpenLauncher 模式：左侧导航 + 组件主页" : "已切换为 PCL 模式：顶部导航", MainWindow.ToastKind.Ok);
+        }
+
+        void HomeMode_Changed(object sender, SelectionChangedEventArgs e)
+        {
+            if (_loading) return;
+            var mode = ((HomeModeBox.SelectedItem as ComboBoxItem)?.Tag as string) ?? "pcl";
+            Settings.HomeMode = mode;
+            MainWindow.Current.ApplyHomeMode();
+            Dialogs.Toast(mode == "dashboard" ? "主页已切换为组件模式" : "主页已切换为 PCL 主页", MainWindow.ToastKind.Ok);
+        }
+
+        void ManageHome_Click(object sender, RoutedEventArgs e)
+        {
+            if (!string.Equals(Settings.UiMode, "open", StringComparison.OrdinalIgnoreCase))
+            {
+                Settings.HomeMode = "dashboard";
+                MainWindow.Current.ApplyHomeMode();
+            }
+            MainWindow.Current.GoTab("launch");
+        }
+
+        void WallpaperOpacity_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
+        {
+            if (WallpaperOpacityText != null) WallpaperOpacityText.Text = (int)Math.Round(e.NewValue) + "%";
+        }
+
         void PickBg_Click(object sender, RoutedEventArgs e)
         {
-            var f = Pickers.PickFile("选择背景图片", "图片|*.png;*.jpg;*.jpeg;*.bmp;*.gif");
+            var f = Pickers.PickFile("选择壁纸图片", "图片|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.webp");
             if (f == null) return;
+            WallpaperSource.Text = f;
             Settings.BackgroundImage = f;
+            Settings.BackgroundOpacity = (int)Math.Round(WallpaperOpacity.Value);
             MainWindow.Current.ApplyBackground();
+            Dialogs.Toast("壁纸已应用", MainWindow.ToastKind.Ok);
+        }
+
+        void ApplyWallpaper_Click(object sender, RoutedEventArgs e)
+        {
+            var source = (WallpaperSource.Text ?? "").Trim();
+            if (source.Length == 0) { Dialogs.Toast("先填图片路径或 URL", MainWindow.ToastKind.Error); return; }
+            Settings.BackgroundImage = source;
+            Settings.BackgroundOpacity = (int)Math.Round(WallpaperOpacity.Value);
+            MainWindow.Current.ApplyBackground();
+            Dialogs.Toast("壁纸定义已保存并应用", MainWindow.ToastKind.Ok);
         }
 
         void ClearBg_Click(object sender, RoutedEventArgs e)
         {
+            WallpaperSource.Text = "";
             Settings.BackgroundImage = "";
             MainWindow.Current.ApplyBackground();
+            Dialogs.Toast("已清除壁纸", MainWindow.ToastKind.Ok);
         }
 
         // ---------- 更新 ----------

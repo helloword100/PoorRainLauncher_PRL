@@ -14,7 +14,7 @@ PoorRain Launcher（PRL）是一个把 PCL2 的界面/交互习惯与 OpenLaunch
   - 新增联机页：服务器列表、Server List Ping、局域网扫描、快速进服；
   - 新增 PCL 配置/游戏目录迁移；
   - 版本设置目录、UI 样式与少量提示文案调整。
-- 修改后的完整源码随发布包提供（`PRL-2.0.3-src.zip`），并按 GPL-3.0 授权。
+- 修改后的完整源码随发布包提供（`PRL-2.0.4-src.zip`），并按 GPL-3.0 授权。
 
 ## Plain Craft Launcher 2（界面与交互参考）
 
