@@ -14,6 +14,7 @@ namespace PRL.UI
     public partial class MicrosoftLoginWindow : Window
     {
         public string AuthCode { get; private set; }
+        readonly string _state = MicrosoftAuth.NewState();
 
         public MicrosoftLoginWindow()
         {
@@ -41,7 +42,7 @@ namespace PRL.UI
                 Browser.CoreWebView2.NewWindowRequested += OnNewWindowRequested;
                 LoadingLayer.Visibility = Visibility.Collapsed;
                 StatusText.Text = "正在打开微软登录页…";
-                Browser.Source = new Uri(MicrosoftAuth.BrowserAuthorizeUrl());
+                Browser.Source = new Uri(MicrosoftAuth.BrowserAuthorizeUrl(_state));
             }
             catch (Exception ex)
             {
@@ -60,7 +61,13 @@ namespace PRL.UI
             if (MicrosoftAuth.IsBrowserRedirect(e.Uri))
             {
                 e.Cancel = true;
-                var code = ExtractCode(e.Uri);
+                var code = ExtractParam(e.Uri, "code");
+                var state = ExtractParam(e.Uri, "state");
+                if (!string.Equals(state, _state, StringComparison.Ordinal))
+                {
+                    StatusText.Text = "登录回调的 state 不匹配，已拒绝。请重新打开登录窗口。";
+                    return;
+                }
                 if (!string.IsNullOrEmpty(code)) Finish(code);
                 else StatusText.Text = "微软没有返回授权码，请重试。";
             }
@@ -86,7 +93,7 @@ namespace PRL.UI
         {
             try
             {
-                Util.OpenUrl(MicrosoftAuth.BrowserAuthorizeUrl());
+                Util.OpenUrl(MicrosoftAuth.BrowserAuthorizeUrl(_state));
                 StatusText.Text = "已在系统浏览器打开。登录后把最后跳转的网址粘贴到下面。";
             }
             catch (Exception ex)
@@ -97,7 +104,13 @@ namespace PRL.UI
 
         void UseCallback_Click(object sender, RoutedEventArgs e)
         {
-            var code = ExtractCode(CallbackBox.Text);
+            var code = ExtractParam(CallbackBox.Text, "code");
+            var state = ExtractParam(CallbackBox.Text, "state");
+            if (!string.Equals(state, _state, StringComparison.Ordinal))
+            {
+                StatusText.Text = "回调地址的 state 不匹配，已拒绝。请重新登录。";
+                return;
+            }
             if (string.IsNullOrWhiteSpace(code))
             {
                 StatusText.Text = "没有从这段地址里找到 code。请粘贴以 oauth20_desktop.srf?code= 开头的完整网址。";
@@ -120,26 +133,21 @@ namespace PRL.UI
             Close();
         }
 
-        static string ExtractCode(string text)
+        static string ExtractParam(string text, string name)
         {
             if (string.IsNullOrWhiteSpace(text)) return null;
             text = text.Trim();
-            if (text.StartsWith("http", StringComparison.OrdinalIgnoreCase))
+            if (!text.StartsWith("http", StringComparison.OrdinalIgnoreCase)) return null;
+            var q = text.IndexOf('?');
+            if (q < 0) return null;
+            foreach (var part in text.Substring(q + 1).Split('&'))
             {
-                var q = text.IndexOf('?');
-                if (q >= 0)
-                {
-                    foreach (var part in text.Substring(q + 1).Split('&'))
-                    {
-                        int eq = part.IndexOf('=');
-                        if (eq <= 0) continue;
-                        if (string.Equals(part.Substring(0, eq), "code", StringComparison.OrdinalIgnoreCase))
-                            return Uri.UnescapeDataString(part.Substring(eq + 1));
-                    }
-                }
-                return null;
+                int eq = part.IndexOf('=');
+                if (eq <= 0) continue;
+                if (string.Equals(part.Substring(0, eq), name, StringComparison.OrdinalIgnoreCase))
+                    return Uri.UnescapeDataString(part.Substring(eq + 1));
             }
-            return text.Length > 8 ? text : null;
+            return null;
         }
     }
 }

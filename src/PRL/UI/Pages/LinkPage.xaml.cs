@@ -136,7 +136,7 @@ namespace PRL.UI.Pages
                     Text = code, IsReadOnly = true, TextWrapping = TextWrapping.Wrap, FontFamily = new FontFamily("Consolas"),
                     FontSize = 11, Margin = new Thickness(0, 8, 0, 8), MaxHeight = 130, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
                 });
-                panel.Children.Add(new TextBlock { Text = "把邀请码发给朋友。朋友在“联机 → 加入房间”粘贴即可。\n房间会一直运行，直到你点“结束房间”或关闭启动器。", Style = (Style)FindResource("Sub") });
+                panel.Children.Add(new TextBlock { Text = "把邀请码发给朋友。朋友在“联机 → 加入房间”粘贴即可。\n邀请码包含房间密钥，请不要公开转发或截图。\n房间会一直运行，直到你点“结束房间”或关闭启动器。", Style = (Style)FindResource("Sub") });
                 var r = await Dialogs.ShowAsync("联机房间", panel, new[] { "关闭房间", "完成" }, primary: 1, width: 500);
                 if (r == 0) EasyTierManager.Stop();
                 UpdateRoomStatus();

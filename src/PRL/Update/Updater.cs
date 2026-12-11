@@ -47,6 +47,13 @@ namespace PRL.Update
 
         public static HashSet<string> Revoked => new HashSet<string>(Settings.ExtraList("update.revoked"), StringComparer.OrdinalIgnoreCase);
 
+        static bool IsRevoked(HashSet<string> revoked, string fingerprint)
+        {
+            if (string.IsNullOrEmpty(fingerprint)) return false;
+            return revoked.Contains(fingerprint) ||
+                   (fingerprint.Length >= 16 && revoked.Contains(fingerprint.Substring(0, 16)));
+        }
+
         /// <summary>
         /// 信任的公钥：内置 + 用户手动添加 + 被“仍受信任的钥匙”签名轮换进来的；去掉被吊销的。
         /// 轮换进来的钥匙记录了签发者，签发者被吊销后它也随之失效。
@@ -63,7 +70,7 @@ namespace PRL.Update
                     try
                     {
                         var fp = UpdateCrypto.Fingerprint(xml);
-                        if (revoked.Contains(fp) || trusted.ContainsKey(fp)) return false;
+                        if (IsRevoked(revoked, fp) || trusted.ContainsKey(fp)) return false;
                         trusted[fp] = xml;
                         return true;
                     }
@@ -131,9 +138,10 @@ namespace PRL.Update
                 return null;
             }
 
-            // 先应用所有有效清单里的吊销（不只是版本最高的那份：泄露的旧钥匙可能签一个超高版本号来压过吊销），
-            // 再丢掉签名者已被吊销的结果。两把钥匙互相吊销时宁可停更，也不放过可疑更新。
-            var newRevokes = results.SelectMany(r => r.payload["keys"]["revoke"].StrList()).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            // 吊销只从签名清单收集：未签名清单只能更新 exe，不能下发 revoke 来停更。
+            var signedResults = results.Where(r => !string.Equals(r.signer, "unsigned", StringComparison.OrdinalIgnoreCase)).ToList();
+            var unsignedResults = results.Where(r => string.Equals(r.signer, "unsigned", StringComparison.OrdinalIgnoreCase)).ToList();
+            var newRevokes = signedResults.SelectMany(r => r.payload["keys"]["revoke"].StrList()).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
             if (newRevokes.Count > 0)
             {
                 var revokedList = Settings.ExtraList("update.revoked");
@@ -141,21 +149,42 @@ namespace PRL.Update
                 Settings.SetList("update.revoked", revokedList);
             }
             var revoked = Revoked;
-            results = results.Where(r => !revoked.Contains(r.signer)).ToList();
-            if (results.Count == 0)
+            var usableSigned = signedResults.Where(r => !IsRevoked(revoked, r.signer)).ToList();
+            if (signedResults.Count > 0 && usableSigned.Count == 0)
             {
-                LastCheckMessage = "拿到的更新清单都由已吊销的钥匙签名，已全部忽略";
+                LastCheckMessage = "拿到的签名清单都由已吊销的钥匙签名，已全部忽略";
+                return null;
+            }
+            // 有签名清单时签名优先；只有完全没有签名清单时才使用官方 unsigned 兜底。
+            var pool = usableSigned.Count > 0 ? usableSigned : unsignedResults;
+            if (pool.Count == 0)
+            {
+                LastCheckMessage = "没有可用的更新清单";
                 return null;
             }
 
-            var best = results.Where(r => r.payload["app"].Str == null || r.payload["app"].Str == Branding.AppName)
-                              .OrderByDescending(r => r.payload["version"].Str, Comparer<string>.Create(Util.CompareVersion)).FirstOrDefault();
+            var best = pool.Where(r => r.payload["app"].Str == null || r.payload["app"].Str == Branding.AppName)
+                           .OrderByDescending(r => r.payload["version"].Str, Comparer<string>.Create(Util.CompareVersion)).FirstOrDefault();
             if (best.payload == null) return null;
             // 未签名清单只允许更新程序本身，不允许下发镜像表、更新源或钥匙。
             if (!string.Equals(best.signer, "unsigned", StringComparison.OrdinalIgnoreCase))
                 ApplyRemoteConfig(best.payload, best.signer);
 
             var f = best.payload["file"];
+            var urls = f["urls"].StrList();
+            bool unsigned = string.Equals(best.signer, "unsigned", StringComparison.OrdinalIgnoreCase);
+            var acceptedUrls = urls.Where(u => unsigned ? Branding.IsTrustedDownloadUrl(u) : Branding.IsHttpsUrl(u)).ToList();
+            if (acceptedUrls.Count == 0)
+            {
+                LastCheckMessage = unsigned
+                    ? "官方清单里的下载地址不在 PRL 信任的发布域名内，已拒绝"
+                    : "清单里没有 HTTPS 下载地址，已拒绝";
+                Log.Warn($"{best.src}：{LastCheckMessage}");
+                return null;
+            }
+            if (acceptedUrls.Count != urls.Count)
+                Log.Warn($"{best.src}：忽略了 {urls.Count - acceptedUrls.Count} 个不可信的下载地址");
+
             var info = new UpdateInfo
             {
                 Version = best.payload["version"].Str,
@@ -164,7 +193,7 @@ namespace PRL.Update
                 FileName = f["name"].StrOr(Branding.AppName + ".exe"),
                 Size = f["size"].Long,
                 Sha256 = f["sha256"].Str,
-                Urls = f["urls"].StrList(),
+                Urls = acceptedUrls,
                 Signer = best.signer,
                 FoundAt = best.src,
             };
@@ -200,7 +229,8 @@ namespace PRL.Update
         public static async Task DownloadAndApplyAsync(UpdateInfo info, LauncherTask task)
         {
             if (info.Urls.Count == 0) throw new Exception("清单里没有下载地址");
-            if (string.IsNullOrEmpty(info.Sha256)) throw new Exception("清单缺少 SHA-256，拒绝更新");
+            if (string.IsNullOrEmpty(info.Sha256) || info.Sha256.Length != 64)
+                throw new Exception("清单缺少有效的 SHA-256，拒绝更新");
             var newPath = Paths.ExePath + ".new";
             Util.TryDelete(newPath);
             var item = new DownloadItem { Url = info.Urls[0], AltUrls = info.Urls.Skip(1).ToList(), Path = newPath, Size = info.Size, UseMirror = false };
@@ -219,32 +249,82 @@ namespace PRL.Update
             try { File.Move(newPath, Paths.ExePath); }
             catch { File.Move(oldPath, Paths.ExePath); throw; }
             Log.Info($"已更新到 {info.Version}，准备重启");
-            Settings.SaveNow();
+
+            Process proc = null;
             try
             {
-                Process.Start(new ProcessStartInfo(Paths.ExePath, "--updated " + AppInfo.VersionString) { UseShellExecute = false });
+                proc = Process.Start(new ProcessStartInfo(Paths.ExePath, "--updated " + AppInfo.VersionString) { UseShellExecute = false });
+                if (proc == null) throw new Exception("新版本进程没有启动");
             }
             catch (Exception ex)
             {
                 // 新版本被系统拦下（智能应用控制 / 杀毒软件）：换回旧版本，保证启动器还能用
-                Log.Error("新版本无法启动，回滚到旧版本", ex);
-                try
-                {
-                    var blocked = Paths.ExePath + ".blocked";
-                    Util.TryDelete(blocked);
-                    File.Move(Paths.ExePath, blocked);
-                    File.Move(oldPath, Paths.ExePath);
-                }
-                catch (Exception rex) { Log.Error("回滚失败", rex); }
+                RestoreOldVersion(oldPath, "新版本被系统拦截无法启动", ex);
                 throw new Exception("新版本被系统拦截无法启动（可能是 Windows 智能应用控制或杀毒软件），已恢复为旧版本。" + ex.Message);
             }
+
+            // 只捕获 Process.Start 异常还不够：新 exe 可能启动后立刻崩溃。
+            // 给它 20 秒健康观察期，仍存活才删除旧版本；否则回滚。
+            task.Report(0.99, "等待新版本启动…");
+            bool healthy = await WaitForUpdateHealthAsync(proc, TimeSpan.FromSeconds(20)).ConfigureAwait(false);
+            if (!healthy)
+            {
+                int code = -1;
+                try { if (proc.HasExited) code = proc.ExitCode; } catch { }
+                try { if (!proc.HasExited) proc.Kill(); } catch { }
+                RestoreOldVersion(oldPath, "新版本启动后立刻退出", null);
+                throw new Exception($"新版本启动后立刻退出（退出码 {code}），已自动恢复为旧版本。");
+            }
+
+            // 旧进程自己还锁着 .old，无法在这里删除；新进程启动 60 秒后会清理。
+            Log.Info("新版本健康检查通过，旧版本文件将在稍后清理");
+            Settings.SaveNow();
             TaskManager.OnUi(() => System.Windows.Application.Current?.Shutdown());
         }
 
-        /// <summary>启动时清理上次更新留下的旧文件</summary>
+        static async Task<bool> WaitForUpdateHealthAsync(Process proc, TimeSpan timeout)
+        {
+            var until = DateTime.UtcNow + timeout;
+            while (DateTime.UtcNow < until)
+            {
+                try { if (proc.HasExited) return false; } catch { return false; }
+                await Task.Delay(500).ConfigureAwait(false);
+            }
+            try { return !proc.HasExited; } catch { return false; }
+        }
+
+        static void RestoreOldVersion(string oldPath, string reason, Exception ex)
+        {
+            Log.Error(reason + "，回滚到旧版本", ex);
+            try
+            {
+                var blocked = Paths.ExePath + ".blocked";
+                Util.TryDelete(blocked);
+                if (File.Exists(Paths.ExePath)) File.Move(Paths.ExePath, blocked);
+                File.Move(oldPath, Paths.ExePath);
+            }
+            catch (Exception rex) { Log.Error("回滚失败", rex); }
+        }
+
+        /// <summary>启动时清理上次更新留下的旧文件。新版本刚启动时先保留 .old，健康检查由旧进程负责。</summary>
         public static void CleanupOld()
         {
             var old = Paths.ExePath + ".old";
+            bool justUpdated = Environment.GetCommandLineArgs().Contains("--updated");
+            if (justUpdated)
+            {
+                // 旧进程会在 20 秒健康检查后删除；若旧进程已消失，这里兜底延迟清理。
+                Task.Run(async () =>
+                {
+                    await Task.Delay(TimeSpan.FromSeconds(60)).ConfigureAwait(false);
+                    for (int i = 0; i < 5 && File.Exists(old); i++)
+                    {
+                        try { File.Delete(old); return; }
+                        catch { await Task.Delay(500).ConfigureAwait(false); }
+                    }
+                });
+                return;
+            }
             for (int i = 0; i < 5 && File.Exists(old); i++)
             {
                 try { File.Delete(old); }

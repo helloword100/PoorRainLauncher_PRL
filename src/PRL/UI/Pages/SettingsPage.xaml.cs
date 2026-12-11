@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Shapes;
@@ -39,6 +40,7 @@ namespace PRL.UI.Pages
             foreach (var (name, hex) in Theme.Presets)
             {
                 var b = new Button { Style = (Style)FindResource("Ghost"), ToolTip = name, Padding = new Thickness(3), Margin = new Thickness(0, 0, 6, 6), Tag = hex };
+                AutomationProperties.SetName(b, "主题色 " + name);
                 b.Content = new Ellipse { Width = 26, Height = 26, Fill = new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex)) };
                 b.Click += (s, e) => SetTheme((string)((Button)s).Tag);
                 ThemePresets.Children.Add(b);

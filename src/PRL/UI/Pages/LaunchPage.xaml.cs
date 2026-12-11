@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -30,6 +31,8 @@ namespace PRL.UI.Pages
 
     public partial class LaunchPage : UserControl, IPage
     {
+        [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr hWnd);
+
         LauncherTask _launchTask;
         GameSession _session;
         readonly StringBuilder _pendingLog = new StringBuilder();
@@ -321,6 +324,15 @@ namespace PRL.UI.Pages
         public async Task LaunchAsync(Instance inst = null, string joinServer = null)
         {
             if (_launchTask != null && _launchTask.IsActive) return;
+            var running = LaunchService.GetRunning();
+            if (running != null)
+            {
+                var go = await Dialogs.Confirm("已有游戏在运行",
+                    $"《{running.Instance.Id}》还在运行。为了保证日志和退出状态不串线，同一时间只允许启动一个游戏。\n\n要切回正在运行的游戏吗？",
+                    "切回运行窗口");
+                if (go) ShowRunningSession(running);
+                return;
+            }
             inst = inst ?? SelectedInstance();
             if (inst == null)
             {
@@ -377,8 +389,28 @@ namespace PRL.UI.Pages
 
         void CancelLaunch_Click(object sender, RoutedEventArgs e) => _launchTask?.Cancel();
 
+        void ShowRunningSession(GameSession s)
+        {
+            if (s == null) return;
+            _session = s;
+            RunningCard.Visibility = Visibility.Visible;
+            RunningTitle.Text = $"游戏运行中：{s.Instance.Id}";
+            MainWindow.Current.Show();
+            if (MainWindow.Current.WindowState == WindowState.Minimized)
+                MainWindow.Current.WindowState = WindowState.Normal;
+            MainWindow.Current.Activate();
+            RunningCard.BringIntoView();
+            try
+            {
+                if (s.Process != null && s.Process.MainWindowHandle != IntPtr.Zero)
+                    SetForegroundWindow(s.Process.MainWindowHandle);
+            }
+            catch { }
+        }
+
         void AttachSession(GameSession s)
         {
+            if (s == null || _session == s) return;
             _session = s;
             RunningCard.Visibility = Visibility.Visible;
             RunningTitle.Text = $"游戏运行中：{s.Instance.Id}";
@@ -417,9 +449,10 @@ namespace PRL.UI.Pages
 
         async void OnGameExit(GameSession s, int code)
         {
+            if (_session != s) return;
             FlushLog();
             _logTimer.Stop();
-            if (_session == s) _session = null;
+            _session = null;
             RunningCard.Visibility = Visibility.Collapsed;
             if (!MainWindow.Current.IsVisible) MainWindow.Current.Show();
             if (MainWindow.Current.WindowState == WindowState.Minimized && (code != 0 || !s.WindowShown)) MainWindow.Current.WindowState = WindowState.Normal;

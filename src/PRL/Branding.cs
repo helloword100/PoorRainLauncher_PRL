@@ -1,3 +1,5 @@
+using System;
+
 namespace PRL
 {
     /// <summary>
@@ -35,10 +37,9 @@ namespace PRL
             PrlRawUrl + "/release/update.json",
             PrlRawUrl + "/update.json",
             PrlRawUrlMaster + "/release/update.json",
-            "https://cdn.jsdelivr.net/gh/helloword100/PoorRainLauncher_PRL@main/release/update.json",
-            "https://ghfast.top/" + PrlRawUrl + "/release/update.json",
-            "https://gh-proxy.com/" + PrlRawUrl + "/release/update.json",
-            "https://github.com/helloword100/PoorRainLauncher_PRL/releases/latest/download/update.json",
+            // 第三方代理（ghfast / gh-proxy）和 jsDelivr 只用于 exe 下载镜像，不能作为清单来源：
+            // 它们能改写 JSON，等于把“给所有用户推送任意 exe”的能力交给公共服务。
+            // GitHub Release 的 update.json 资产由发布流程保证；如果某次没有上传，不要把它加回这里。
         };
 
         /// <summary>PRL 自身的下载候选地址（Release 资产 + 国内镜像）。</summary>
@@ -46,35 +47,78 @@ namespace PRL
         {
             var v = (version ?? "").Trim().TrimStart('v', 'V');
             var direct = PrlRepoUrl + "/releases/download/v" + v + "/PRL.exe";
-            var directNoV = PrlRepoUrl + "/releases/download/" + v + "/PRL.exe";
             return new[]
             {
                 direct,
-                directNoV,
                 "https://ghfast.top/" + direct,
-                "https://ghfast.top/" + directNoV,
                 "https://gh-proxy.com/" + direct,
                 "https://github.com/helloword100/PoorRainLauncher_PRL/releases/latest/download/PRL.exe",
             };
         }
 
         /// <summary>
-        /// 只对 PRL 自己的 GitHub 仓库允许无签名清单（HTTPS + SHA-256 校验）。
-        /// 其它更新源仍必须使用签名清单。
+        /// 只对 DefaultUpdateSources 里完全固定的官方 URL 允许无签名清单。
+        /// 不能使用 Contains 判断：像 https://evil.example/github.com/helloword100/... 这样的地址
+        /// 也能包含官方仓库字符串，但主机并不是 GitHub。
+        /// 允许附加查询串（缓存时间戳），但协议、主机、端口和路径必须与内置地址一致。
         /// </summary>
         public static bool IsOfficialUpdateSource(string url)
         {
-            if (string.IsNullOrWhiteSpace(url)) return false;
-            var u = url.ToLowerInvariant();
-            return (u.Contains("raw.githubusercontent.com/helloword100/poorrainlauncher_prl") ||
-                    u.Contains("cdn.jsdelivr.net/gh/helloword100/poorrainlauncher_prl") ||
-                    u.Contains("github.com/helloword100/poorrainlauncher_prl") ||
-                    u.Contains("ghfast.top/https://raw.githubusercontent.com/helloword100/poorrainlauncher_prl") ||
-                    u.Contains("gh-proxy.com/https://raw.githubusercontent.com/helloword100/poorrainlauncher_prl"));
+            if (!TryParseHttps(url, out var uri)) return false;
+            foreach (var candidate in DefaultUpdateSources)
+            {
+                if (!TryParseHttps(candidate, out var official)) continue;
+                if (string.Equals(uri.Host, official.Host, StringComparison.OrdinalIgnoreCase) &&
+                    uri.Port == official.Port &&
+                    string.Equals(uri.AbsolutePath, official.AbsolutePath, StringComparison.Ordinal))
+                    return true;
+            }
+            return false;
         }
 
-        /// <summary>目前没有内置签名公钥；PRL 官方仓库允许未签名清单，第三方源仍建议配置公钥。</summary>
-        public static readonly string[] TrustedKeys = new string[0];
+        /// <summary>
+        /// 更新程序本身的下载地址白名单：GitHub Release、仓库 raw、jsDelivr 和两个已验证的加速入口。
+        /// SHA-256 只证明文件没损坏；unsigned 清单下还必须保证文件确实来自 PRL 的发布位置。
+        /// </summary>
+        public static bool IsTrustedDownloadUrl(string url)
+        {
+            if (!TryParseHttps(url, out var uri)) return false;
+            var host = uri.Host.ToLowerInvariant();
+            var path = uri.AbsolutePath.ToLowerInvariant();
+            if (host == "github.com")
+                return path.StartsWith("/helloword100/poorrainlauncher_prl/releases/download/", StringComparison.Ordinal) ||
+                       path.StartsWith("/helloword100/poorrainlauncher_prl/releases/latest/download/", StringComparison.Ordinal);
+            if (host == "raw.githubusercontent.com")
+                return path.StartsWith("/helloword100/poorrainlauncher_prl/", StringComparison.Ordinal);
+            if (host == "cdn.jsdelivr.net")
+                return path.StartsWith("/gh/helloword100/poorrainlauncher_prl@", StringComparison.Ordinal);
+            if (host == "ghfast.top" || host == "gh-proxy.com")
+                return path.StartsWith("/https://raw.githubusercontent.com/helloword100/poorrainlauncher_prl/", StringComparison.Ordinal) ||
+                       path.StartsWith("/https://github.com/helloword100/poorrainlauncher_prl/releases/download/", StringComparison.Ordinal);
+            return false;
+        }
+
+        public static bool IsHttpsUrl(string url) => TryParseHttps(url, out _);
+
+        static bool TryParseHttps(string url, out Uri uri)
+        {
+            uri = null;
+            if (string.IsNullOrWhiteSpace(url)) return false;
+            if (!Uri.TryCreate(url.Trim(), UriKind.Absolute, out var parsed)) return false;
+            if (!string.Equals(parsed.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase)) return false;
+            if (!string.IsNullOrEmpty(parsed.UserInfo)) return false;
+            uri = parsed;
+            return true;
+        }
+
+        /// <summary>
+        /// PRL 官方发布公钥（指纹 B563E7B21D154FF79B77EF930D02B2CB0B092D1C80E428E2DC7AC5F9625ACFF9）。
+        /// 私钥存放在仓库外的离线目录，绝不能提交；轮换时用旧钥匙签名 keys.add。
+        /// </summary>
+        public static readonly string[] TrustedKeys =
+        {
+            "<RSAKeyValue><Modulus>wAXb8Qr9kE5OyXkNlWiO+UdV11TprcYqASYflQyLAgr3qAJn6RGWWdh+nqnlQGrAcJKt8BZWPDhvyYdPzINqcxXB4yBmu3/f4dhlFlHP6MgvkzXTAa6K06LW4VPYT8XlEkFzqLZiv8yq+uFtdPk832mlVA3winC1yLX8H3iGr/45tPhtamvWrTQE2b5xoZYxECkJYwLGS2tdcP3UVmUuu/Qz8I9t9ncghRsZHak8mp/pIJcHgg+9cwQ+Hqk1e19FDfp5B+5wtwXipoCR3dJengGOxFlwHiaqyNbJH4u4D6KjiYv5oIm382YBlv6hEiknrfq3jcT+FhKn8J01tFe0YDbBrcnDRtq8I3jovGhKGXCjYbpdg01GQxpm8cYu5HVAjJUCwGUyBPg9lfl/eenjosqqV/QWp0CJPlQD8iK1/hL6hpj1DTpNNTWDBX4t77SbybCxv1xGVFWBIFHR7B9+SWWkiB9Hfmku8I4XtyaezW44jcLZxd0g7q3PdVBWTqRJ</Modulus><Exponent>AQAB</Exponent></RSAKeyValue>"
+        };
 
         /// <summary>
         /// 微软正版登录的 Azure Client ID。留空时 PRL 会使用网页兼容登录；

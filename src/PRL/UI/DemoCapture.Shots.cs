@@ -284,6 +284,46 @@ namespace PRL.UI
                     await Settle(300);
                 }
 
+                // ---------- 组件主页 ----------
+                if (Want("dashboard"))
+                {
+                    Settings.UiMode = "open";
+                    Settings.HomeMode = "dashboard";
+                    W.ApplyUiMode();
+                    W.GoTab("launch");
+                    await Settle(1200);
+                    Snap("dashboard");
+                    Settings.UiMode = "pcl";
+                    Settings.HomeMode = "pcl";
+                    W.ApplyUiMode();
+                    W.GoTab("launch");
+                    await Settle(500);
+                }
+
+                // ---------- 联机 / 工具箱 / 版本列表 ----------
+                if (Want("link"))
+                {
+                    W.GoTab("link");
+                    await Settle(800);
+                    Snap("link");
+                }
+                if (Want("toolbox"))
+                {
+                    W.GoTab("launch");
+                    W.Push(new ToolboxPage());
+                    await Settle(800);
+                    Snap("toolbox");
+                    W.Back();
+                }
+                if (Want("versions-page"))
+                {
+                    W.GoTab("launch");
+                    W.Push(new VersionsPage());
+                    await Settle(900);
+                    Snap("versions");
+                    W.Back();
+                }
+
                 // ---------- 设置 ----------
                 if (Want("settings"))
                 {

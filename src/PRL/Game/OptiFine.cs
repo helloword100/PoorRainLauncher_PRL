@@ -92,8 +92,12 @@ namespace PRL.Game
             }).Reverse().ToList();
         }
 
-        /// <summary>下载 OptiFine jar：官网镜像页 → downloadx 链接；失败用 BMCLAPI</summary>
-        public static async Task DownloadAsync(OptiFineEntry e, string dest, LauncherTask task, double from, double to)
+        /// <summary>
+        /// 下载 OptiFine jar。executable=true 表示这个 JAR 会被本机执行（独立安装的 Patcher）：
+        /// 只允许 optifine.net 官方地址，绝不允许镜像回退，并且必须包含 Patcher.class。
+        /// 作为 Mod 放进 mods 时（executable=false）才允许 BMCLAPI 镜像。
+        /// </summary>
+        public static async Task DownloadAsync(OptiFineEntry e, string dest, LauncherTask task, double from, double to, bool executable = false)
         {
             var ct = task?.Token ?? default;
             var urls = new List<string>();
@@ -104,15 +108,29 @@ namespace PRL.Game
                 if (!string.IsNullOrEmpty(link)) urls.Add("https://optifine.net/" + WebUtility.HtmlDecode(link));
             }
             catch (Exception ex) { Log.Warn("OptiFine 官网下载页获取失败：" + ex.Message); }
-            var parts = e.Name.Split('_');
-            if (parts.Length >= 3)
-                urls.Add($"https://bmclapi2.bangbang93.com/optifine/{e.Mc}/{string.Join("_", parts.Take(parts.Length - 1))}/{parts.Last()}");
+            if (executable)
+            {
+                if (urls.Count == 0)
+                    throw new Exception("无法从 OptiFine 官网取得可执行安装包的下载地址。出于安全考虑，不会执行来自镜像的 Patcher，请稍后重试。");
+            }
+            else
+            {
+                var parts = e.Name.Split('_');
+                if (parts.Length >= 3)
+                    urls.Add($"https://bmclapi2.bangbang93.com/optifine/{e.Mc}/{string.Join("_", parts.Take(parts.Length - 1))}/{parts.Last()}");
+            }
             if (urls.Count == 0) throw new Exception("拿不到 OptiFine 的下载地址");
             var item = new DownloadItem { Url = urls[0], AltUrls = urls.Skip(1).ToList(), Path = dest, UseMirror = false };
             await Downloader.DownloadFileAsync(item, task, from, to).ConfigureAwait(false);
             using (var z = ZipFile.OpenRead(dest))
-                if (z.GetEntry("optifine/Patcher.class") == null && z.GetEntry("Config.class") == null && z.GetEntry("net/optifine/Config.class") == null)
-                    throw new InvalidDataException("下载到的文件不是 OptiFine（可能是广告页），请稍后重试");
+            {
+                bool patcher = z.GetEntry("optifine/Patcher.class") != null;
+                bool config = z.GetEntry("Config.class") != null || z.GetEntry("net/optifine/Config.class") != null;
+                if ((executable && !patcher) || (!executable && !patcher && !config))
+                    throw new InvalidDataException(executable
+                        ? "下载到的文件不是可执行的 OptiFine 安装包（缺少 optifine/Patcher.class），已拒绝执行"
+                        : "下载到的文件不是 OptiFine（可能是广告页），请稍后重试");
+            }
         }
 
         /// <summary>独立安装：生成补丁库，改写版本 JSON（调用方负责保存 JSON）</summary>
@@ -120,7 +138,7 @@ namespace PRL.Game
         {
             var ct = task?.Token ?? default;
             var ofJar = Path.Combine(Paths.Temp, e.SafeFileName);
-            await DownloadAsync(e, ofJar, task, from, from + (to - from) * 0.5).ConfigureAwait(false);
+            await DownloadAsync(e, ofJar, task, from, from + (to - from) * 0.5, executable: true).ConfigureAwait(false);
 
             var libVer = e.Mc + "_" + e.Name;
             var libName = $"optifine:OptiFine:{libVer}";

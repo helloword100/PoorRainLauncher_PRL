@@ -67,7 +67,7 @@
 
                     <!-- 窗口按钮 -->
                     <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" WindowChrome.IsHitTestVisibleInChrome="True">
-                        <Button x:Name="MusicButton" Style="{StaticResource TitleIcon}" Click="Music_Click" ToolTip="背景音乐" Visibility="Collapsed">
+                        <Button x:Name="MusicButton" Style="{StaticResource TitleIcon}" Click="Music_Click" ToolTip="背景音乐" AutomationProperties.Name="背景音乐" Visibility="Collapsed">
                             <TextBlock x:Name="MusicGlyph" Text="&#xE768;" FontFamily="{StaticResource Icons}" FontSize="12"/>
                             <Button.ContextMenu>
                                 <ContextMenu>
@@ -79,7 +79,7 @@
                                 </ContextMenu>
                             </Button.ContextMenu>
                         </Button>
-                        <Button x:Name="TasksButton" Style="{StaticResource TitleIcon}" Width="Auto" Padding="0" Click="Tasks_Click" ToolTip="任务列表">
+                        <Button x:Name="TasksButton" Style="{StaticResource TitleIcon}" Width="Auto" Padding="0" Click="Tasks_Click" ToolTip="任务列表" AutomationProperties.Name="任务列表">
                             <Border Padding="10,0">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="&#xE896;" FontFamily="{StaticResource Icons}" FontSize="13" VerticalAlignment="Center"/>
@@ -88,9 +88,9 @@
                             </Border>
                         </Button>
                         <Border Width="1" Height="18" Background="#33FFFFFF" Margin="6,0"/>
-                        <Button Style="{StaticResource TitleIcon}" Content="&#xE921;" Click="Min_Click" ToolTip="最小化"/>
-                        <Button x:Name="MaxButton" Style="{StaticResource TitleIcon}" Content="&#xE922;" Click="Max_Click" ToolTip="最大化"/>
-                        <Button x:Name="CloseButton" Style="{StaticResource TitleIcon}" Content="&#xE8BB;" Click="Close_Click" ToolTip="关闭"/>
+                        <Button Style="{StaticResource TitleIcon}" Content="&#xE921;" Click="Min_Click" ToolTip="最小化" AutomationProperties.Name="最小化"/>
+                        <Button x:Name="MaxButton" Style="{StaticResource TitleIcon}" Content="&#xE922;" Click="Max_Click" ToolTip="最大化" AutomationProperties.Name="最大化"/>
+                        <Button x:Name="CloseButton" Style="{StaticResource TitleIcon}" Content="&#xE8BB;" Click="Close_Click" ToolTip="关闭" AutomationProperties.Name="关闭"/>
                     </StackPanel>
                 </Grid>
             </Grid>
@@ -107,19 +107,19 @@
             <Border x:Name="NavRail" Grid.Column="0" Width="72" Background="{DynamicResource Card}"
                     BorderBrush="{DynamicResource Line}" BorderThickness="0,0,1,0" Visibility="Collapsed">
                 <StackPanel Margin="0,18,0,0" HorizontalAlignment="Center">
-                    <RadioButton x:Name="RailLaunch" GroupName="rail" Style="{StaticResource RailNav}" Tag="launch" ToolTip="启动" Checked="Rail_Checked">
+                    <RadioButton x:Name="RailLaunch" GroupName="rail" Style="{StaticResource RailNav}" Tag="launch" ToolTip="启动" AutomationProperties.Name="启动" Checked="Rail_Checked">
                         <TextBlock Text="&#xE768;" FontFamily="{StaticResource Icons}" FontSize="20"/>
                     </RadioButton>
-                    <RadioButton x:Name="RailDownload" GroupName="rail" Style="{StaticResource RailNav}" Tag="download" ToolTip="下载" Checked="Rail_Checked">
+                    <RadioButton x:Name="RailDownload" GroupName="rail" Style="{StaticResource RailNav}" Tag="download" ToolTip="下载" AutomationProperties.Name="下载" Checked="Rail_Checked">
                         <TextBlock Text="&#xE896;" FontFamily="{StaticResource Icons}" FontSize="20"/>
                     </RadioButton>
-                    <RadioButton x:Name="RailLink" GroupName="rail" Style="{StaticResource RailNav}" Tag="link" ToolTip="联机" Checked="Rail_Checked">
+                    <RadioButton x:Name="RailLink" GroupName="rail" Style="{StaticResource RailNav}" Tag="link" ToolTip="联机" AutomationProperties.Name="联机" Checked="Rail_Checked">
                         <TextBlock Text="&#xE774;" FontFamily="{StaticResource Icons}" FontSize="20"/>
                     </RadioButton>
-                    <RadioButton x:Name="RailSettings" GroupName="rail" Style="{StaticResource RailNav}" Tag="settings" ToolTip="设置" Checked="Rail_Checked">
+                    <RadioButton x:Name="RailSettings" GroupName="rail" Style="{StaticResource RailNav}" Tag="settings" ToolTip="设置" AutomationProperties.Name="设置" Checked="Rail_Checked">
                         <TextBlock Text="&#xE713;" FontFamily="{StaticResource Icons}" FontSize="20"/>
                     </RadioButton>
-                    <RadioButton x:Name="RailMore" GroupName="rail" Style="{StaticResource RailNav}" Tag="more" ToolTip="更多" Checked="Rail_Checked">
+                    <RadioButton x:Name="RailMore" GroupName="rail" Style="{StaticResource RailNav}" Tag="more" ToolTip="更多" AutomationProperties.Name="更多" Checked="Rail_Checked">
                         <TextBlock Text="&#xE712;" FontFamily="{StaticResource Icons}" FontSize="20"/>
                     </RadioButton>
                 </StackPanel>

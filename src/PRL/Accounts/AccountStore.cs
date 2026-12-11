@@ -70,6 +70,7 @@ namespace PRL.Accounts
             var path = Paths.Accounts;
             try
             {
+                AtomicFile.TryRestoreBackup(path);
                 if (File.Exists(path))
                 {
                     byte[] raw;
@@ -170,14 +171,7 @@ namespace PRL.Accounts
                 lock (FileLock)
                 {
                     Util.EnsureParent(path);
-                    var tmp = path + ".tmp";
-                    File.WriteAllBytes(tmp, data);
-                    if (File.Exists(path))
-                    {
-                        try { File.Replace(tmp, path, null); }
-                        catch (Exception) { File.Delete(path); File.Move(tmp, path); }
-                    }
-                    else File.Move(tmp, path);
+                    AtomicFile.WriteAllBytes(path, data);
                 }
             }
             catch (Exception ex)

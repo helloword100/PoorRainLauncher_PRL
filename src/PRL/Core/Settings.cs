@@ -30,12 +30,28 @@ namespace PRL.Core
         {
             try
             {
+                AtomicFile.TryRestoreBackup(Paths.Config);
                 if (File.Exists(Paths.Config)) _root = JNode.ParseFile(Paths.Config);
                 if (!_root.IsObj) _root = JNode.Obj();
             }
             catch (Exception ex)
             {
-                Log.Error("配置文件损坏，已备份并重置", ex);
+                Log.Error("配置文件损坏，尝试从 .bak 恢复", ex);
+                try
+                {
+                    var bak = Paths.Config + ".bak";
+                    if (File.Exists(bak))
+                    {
+                        File.Copy(bak, Paths.Config, true);
+                        _root = JNode.ParseFile(Paths.Config);
+                        if (_root.IsObj)
+                        {
+                            Log.Info("已从 .bak 恢复配置");
+                            return;
+                        }
+                    }
+                }
+                catch (Exception rex) { Log.Warn("从 .bak 恢复配置失败：" + rex.Message); }
                 try { File.Copy(Paths.Config, Paths.Config + ".broken", true); } catch { }
                 _root = JNode.Obj();
             }
@@ -70,7 +86,7 @@ namespace PRL.Core
         // ---------- 常用项 ----------
         public static SourceMode GameSource { get => (SourceMode)GetInt("download.gameSource", 0); set => Set("download.gameSource", (int)value); }
         public static SourceMode ModSource { get => (SourceMode)GetInt("download.modSource", 0); set => Set("download.modSource", (int)value); }
-        public static int DownloadThreads { get => Math.Max(1, Math.Min(128, GetInt("download.threads", 32))); set => Set("download.threads", value); }
+        public static int DownloadThreads { get => Math.Max(1, Math.Min(32, GetInt("download.threads", 12))); set => Set("download.threads", Math.Max(1, Math.Min(32, value))); }
         public static int SpeedLimitKb { get => GetInt("download.speedLimitKb", 0); set => Set("download.speedLimitKb", value); }
         /// <summary>modrinth / curseforge</summary>
         public static string PreferredContentSource { get => Get("content.source", "modrinth"); set => Set("content.source", value); }

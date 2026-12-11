@@ -1,0 +1,41 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Build package
+        shell: pwsh
+        run: .\build.ps1
+
+      - name: Build release tool
+        shell: pwsh
+        run: dotnet build tools\Release\OpenLauncher.Release.csproj -c Release -nologo
+
+      - name: Run tests
+        shell: pwsh
+        run: dotnet run --project tests\PRL.Tests\PRL.Tests.csproj -c Release
+
+      - name: Verify signed manifest and URLs
+        shell: pwsh
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File tools\verify-release.ps1 -SkipNetwork
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: PRL-2.0.5
+          path: |
+            dist\PRL-2.0.5-win-x64.zip
+            dist\PRL-2.0.5-src.zip
+            dist\PRL\PRL.exe

@@ -5,15 +5,24 @@
     <TargetFramework>net48</TargetFramework>
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
-    <AssemblyName>ol-release</AssemblyName>
-    <RootNamespace>OpenLauncher.Release</RootNamespace>
+    <AssemblyName>prl-release</AssemblyName>
+    <RootNamespace>PRL.Release</RootNamespace>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="..\..\src\OpenLauncher\Core\Json.cs" Link="Shared\Json.cs" />
-    <Compile Include="..\..\src\OpenLauncher\Update\UpdateCrypto.cs" Link="Shared\UpdateCrypto.cs" />
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.IO.Compression.FileSystem" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\..\src\PRL\Core\Json.cs" Link="Shared\Json.cs" />
+    <Compile Include="..\..\src\PRL\Core\AtomicFile.cs" Link="Shared\AtomicFile.cs" />
+    <Compile Include="..\..\src\PRL\Core\Log.cs" Link="Shared\Log.cs" />
+    <Compile Include="..\..\src\PRL\Core\Paths.cs" Link="Shared\Paths.cs" />
+    <Compile Include="..\..\src\PRL\Core\Util.cs" Link="Shared\Util.cs" />
+    <Compile Include="..\..\src\PRL\Branding.cs" Link="Shared\Branding.cs" />
+    <Compile Include="..\..\src\PRL\Update\UpdateCrypto.cs" Link="Shared\UpdateCrypto.cs" />
   </ItemGroup>
 </Project>

@@ -1,19 +1,10 @@
-﻿{
-    "app":  "PRL",
-    "version":  "2.0.4",
-    "published":  "2026-12-11T14:29:24Z",
-    "notes":  "PRL 2.0.4：新增 PCL / OpenLauncher 双模式、可编排组件主页、壁纸定义；版本下载新增人民镜像（光速）并优先国内镜像。",
-    "file":  {
-                 "name":  "PRL.exe",
-                 "size":  12357632,
-                 "sha256":  "ee9189a3dbaa9ecd11b61deb30c54665af499062865ba8f519ce5f5269da818f",
-                 "urls":  [
-                              "https://raw.githubusercontent.com/helloword100/PoorRainLauncher_PRL/main/PRL.exe",
-                              "https://ghfast.top/https://raw.githubusercontent.com/helloword100/PoorRainLauncher_PRL/main/PRL.exe",
-                              "https://gh-proxy.com/https://raw.githubusercontent.com/helloword100/PoorRainLauncher_PRL/main/PRL.exe",
-                              "https://github.com/helloword100/PoorRainLauncher_PRL/releases/download/v2.0.4/PRL.exe",
-                              "https://github.com/helloword100/PoorRainLauncher_PRL/releases/download/2.0.4/PRL.exe",
-                              "https://github.com/helloword100/PoorRainLauncher_PRL/releases/latest/download/PRL.exe"
-                          ]
-             }
+{
+  "format": 1,
+  "payload": "ewogICJhcHAiOiAiUFJMIiwKICAidmVyc2lvbiI6ICIyLjAuNSIsCiAgInB1Ymxpc2hlZCI6ICIyMDI2LTEyLTExVDE1OjA5OjU5WiIsCiAgIm5vdGVzIjogIiMgUFJMIDIuMC41XG5cbuWuieWFqOS4juWPr+mdoOaAp+abtOaWsO+8jOS4jeaWsOWinuWKn+iDveaooeWdl+OAglxuXG4tIOaUtue0p+abtOaWsOS/oeS7u+mTvu+8muWumOaWuea4heWNleS9v+eUqOWGhee9riBQUkwg5YWs6ZKl562+5ZCN77yb5peg562+5ZCN5riF5Y2V5Y+q5o6l5Y+X5Zu65a6aIHJhdyBVUkzvvIjkuI3lho3nlKjlrZfnrKbkuLLljIXlkKvliKTmlq3vvInvvIzlubbmioogZ2hmYXN0IC8gZ2gtcHJveHkgLyBqc0RlbGl2ciDnp7vlh7rmuIXljZXnmb3lkI3ljZXvvIzlj6rkv53nlZnkuLogZXhlIOS4i+i9vemVnOWDj1xuLSDmm7TmlrDkuIvovb3lvLrliLYgU0hBLTI1Nu+8m+WFrOmSpeaMh+e6ueaUueS4uuWujOaVtCA2NCDkvY3mmL7npLrvvJvmlrDniYjmnKzlkK/liqjlkI7lop7liqAgMjAg56eS5YGl5bq35qOA5p+l77yM56uL5Yi75bSp5rqD6Ieq5Yqo5Zue5ruaXG4tIOWQiumUgOWPquS7juetvuWQjea4heWNleW6lOeUqO+8m+acieetvuWQjea4heWNleaXtuS8mOWFiOS6juaXoOetvuWQjea4heWNle+8jOmBv+WFjeaXoOetvuWQjea6kOeUqOi2hemrmOeJiOacrOWPt+WOi+i/h+etvuWQjea6kFxuLSBGb3JnZSAvIE5lb0ZvcmdlIOWuieijheWZqOS7juWumOaWuSBNYXZlbiDojrflj5YgU0hBLTHvvIzplZzlg4/kuIvovb3kuZ/mjInlrpjmlrnlk4jluIzmoKHpqoxcbi0gT3B0aUZpbmUg54us56uL5a6J6KOF5Y+q5YWB6K64IG9wdGlmaW5lLm5ldCDlrpjmlrnljIXvvIzkuI3lho3miafooYzmnaXoh6rplZzlg4/nmoQgUGF0Y2hlcu+8m+S9nOS4uiBNb2Qg5pS+5YWl5pe25LuN5Y+v5L2/55So6ZWc5YOPXG4tIOmFjee9ruWSjOi0puaIt+aWh+S7tuaUueS4uuecn+ato+eahOWOn+WtkOabv+aNou+8muWUr+S4gOS4tOaXtuaWh+S7tiArIEZsdXNoKHRydWUpICsgRmlsZS5SZXBsYWNl77yM5L+d55WZIGAuYmFrYCDlubbmlK/mjIHlkK/liqjmgaLlpI1cbi0g5ZCM5pe25Y+q5YWB6K645LiA5Liq5ri45oiP6L+Q6KGM77yb5YaN5qyh5ZCv5Yqo5Lya5o+Q56S65YiH5Zue6L+Q6KGM56qX5Y+j77yM6YG/5YWN5aSa5Lya6K+d5pel5b+X5ZKM6YCA5Ye654q25oCB5Liy57q/XG4tIOWQr+WKqOWPguaVsOS4tOaXtuaWh+S7tu+8muWQr+WKqOaXtua4heeQhuaXp+aWh+S7tuOAgeiuvue9ruW9k+WJjeeUqOaItyBBQ0zjgIFKVk0g5ZCv5YqoIDUg56eS5ZCO5Yig6Zmk77yb5a+85Ye66ISa5pys5pS555SoIGBQUkxfQUNDRVNTX1RPS0VOYCDnjq/looPlj5jph49cbi0gRWFzeVRpZXIg5Yqg5YWl6ICF5pS555SoIGAtLWRoY3BgIOiHquWKqOWIhumFjeiZmuaLnyBJUO+8jOaIv+S4u+WbuuWumiAxMC4wLjAuMe+8jOmBv+WFjeWkmuS6uuaIv+mXtOmaj+acuiBJUCDlhrLnqoFcbi0g6buY6K6k5ZCM5pe25LiL6L295pWw5pS55Li6IDEy77yI5LiK6ZmQIDMy77yJ77yM5q+P5Li75py65pyA5aSaIDMg5Liq5bm25Y+R6L+e5o6lXG4tIOS/ruWkjSBgcmVsZWFzZXMvZG93bmxvYWQvMi4wLjQvUFJMLmV4ZWAg6L+Z56eN5pegIGB2YCDmoIfnrb7nmoQgNDA0IOS4i+i9veWcsOWdgO+8m+WPkeW4g+WJjeWPr+eUqCBgdG9vbHMvdmVyaWZ5LXJlbGVhc2UucHMxYCDmo4Dmn6Xlhajpg6ggVVJMXG4tIOW+rui9r+e9kemhteeZu+W9leWinuWKoCBPQXV0aCBgc3RhdGVgIOagoemqjO+8m+aXpeW/l+WinuWKoOaXpeacn+W5tuaMiSA1IE1CIOa7muWKqO+8m+mCgOivt+eggeeVjOmdouaPkOekuuS4jeimgeWFrOW8gOi9rOWPkVxuLSDmm7TmlrDmlofmoaPkuI7miKrlm77vvIzooaXlhYXnu4Tku7bkuLvpobXjgIHmm7TmlrDorr7nva7jgIHplK7nm5jnhKbngrnnjq/lkowgQ3RybCsxfjUg6aG16Z2i5b+r5o236ZSuXG4iLAogICJmaWxlIjogewogICAgIm5hbWUiOiAiUFJMLmV4ZSIsCiAgICAic2l6ZSI6IDEyMzcyOTkyLAogICAgInNoYTI1NiI6ICJjMzI3ZWY0ZWVhZDVmYmFiN2UyMTU3Njk5ZGJjYTI0YWJhNTgwNTQxMmZmM2U1MjY1NjUxNjMxNjA5MTIxNzRkIiwKICAgICJ1cmxzIjogWwogICAgICAiaHR0cHM6Ly9naXRodWIuY29tL2hlbGxvd29yZDEwMC9Qb29yUmFpbkxhdW5jaGVyX1BSTC9yZWxlYXNlcy9kb3dubG9hZC92Mi4wLjUvUFJMLmV4ZSIsCiAgICAgICJodHRwczovL2doZmFzdC50b3AvaHR0cHM6Ly9naXRodWIuY29tL2hlbGxvd29yZDEwMC9Qb29yUmFpbkxhdW5jaGVyX1BSTC9yZWxlYXNlcy9kb3dubG9hZC92Mi4wLjUvUFJMLmV4ZSIsCiAgICAgICJodHRwczovL2doLXByb3h5LmNvbS9odHRwczovL2dpdGh1Yi5jb20vaGVsbG93b3JkMTAwL1Bvb3JSYWluTGF1bmNoZXJfUFJML3JlbGVhc2VzL2Rvd25sb2FkL3YyLjAuNS9QUkwuZXhlIiwKICAgICAgImh0dHBzOi8vZ2l0aHViLmNvbS9oZWxsb3dvcmQxMDAvUG9vclJhaW5MYXVuY2hlcl9QUkwvcmVsZWFzZXMvbGF0ZXN0L2Rvd25sb2FkL1BSTC5leGUiCiAgICBdCiAgfQp9",
+  "signatures": [
+    {
+      "key": "b563e7b21d154ff79b77ef930d02b2cb0b092d1c80e428e2dc7ac5f9625acff9",
+      "sig": "d5+oa1aYJjXkGu45egBmAqLZHIOpe7BKAzJFXHIPJnhv6/aTctN+2hNGip/HbhvNHV0D+XPVfptxq+Eiszf9k6iiBoArOHkxrVWgx+p9rqLoXNQfmlk4DTIeUWICSCR3Ji+O/T5exoEq486RzpnNp29oupTiZiv/yAMk/3uFzOIw+ohG+d5CjzfAZ8bxJVaKAH7pQtlKtkjsoHLc5DZt3LcQn7AIIyj2BTuBg0kuuGGfDZsciM0UdUI5pii3l4yEQqodEFek9kLGl3ZhnY5sXnrsjWIgTl0plFHgrdyhK+gYbbvhZnRJZ2CBVUZA56908SnjD6LNzUnGFE9hFWdspA2XL4RZdh3sI9ReRHcfUArj+QDV43gM6mI95EzlxglpWkk8rBsAzQf9qdMbUERaiM5re+slSBfiHmGv+avrQeVSQadh9sJQap4ZHk96j9bpsow5LKQlw9hhw8+5oGDVJUGkD/rcw7X3fW30RXcjYm/+SqchKUaLI8f/1jjs7ACy"
+    }
+  ]
 }

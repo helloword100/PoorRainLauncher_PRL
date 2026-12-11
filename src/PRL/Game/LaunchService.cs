@@ -75,7 +75,7 @@ namespace PRL.Game
         }
 
         /// <summary>参数文件里有访问令牌，Java 读完就删</summary>
-        void DeleteTempArgFile()
+        internal void DeleteTempArgFile()
         {
             if (TempArgFile != null) { Util.TryDelete(TempArgFile); TempArgFile = null; }
         }
@@ -90,6 +90,39 @@ namespace PRL.Game
     public static class LaunchService
     {
         public static readonly List<GameSession> Running = new List<GameSession>();
+
+        /// <summary>当前仍在运行的游戏（用于阻止第二次启动，避免日志和会话状态串线）。</summary>
+        public static GameSession GetRunning()
+        {
+            lock (Running)
+            {
+                for (int i = Running.Count - 1; i >= 0; i--)
+                {
+                    var s = Running[i];
+                    try { if (s.Process != null && !s.Process.HasExited) return s; }
+                    catch { if (!s.HasExited) return s; }
+                }
+                return null;
+            }
+        }
+
+        /// <summary>启动时清理上次异常退出留下的参数文件（里面含 access token）。只删 10 分钟前的，避免误删另一个实例正在用的文件。</summary>
+        public static void CleanupTempArgFiles()
+        {
+            try
+            {
+                foreach (var file in Directory.GetFiles(Paths.Temp, "launch-*.txt"))
+                {
+                    try
+                    {
+                        if (DateTime.UtcNow - File.GetLastWriteTimeUtc(file) > TimeSpan.FromMinutes(10))
+                            File.Delete(file);
+                    }
+                    catch { }
+                }
+            }
+            catch (Exception ex) { Log.Warn("清理启动参数临时文件失败：" + ex.Message); }
+        }
 
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool SetWindowText(IntPtr hWnd, string text);
 
@@ -365,6 +398,7 @@ namespace PRL.Game
                 {
                     argFile = Path.Combine(Paths.Temp, $"launch-{Guid.NewGuid():N}.txt");
                     File.WriteAllText(argFile, string.Join("\n", all.Select(ArgFileQuote)), Encoding.Default);
+                    AtomicFile.RestrictToCurrentUser(argFile);
                     argLine = "@" + Util.QuoteArg(argFile);
                 }
                 else
@@ -415,6 +449,16 @@ namespace PRL.Game
             proc.BeginOutputReadLine();
             proc.BeginErrorReadLine();
 
+            // Java 在启动最初几秒就会读完 @argfile；尽快删掉含令牌的临时文件。
+            if (argFile != null)
+            {
+                Task.Run(async () =>
+                {
+                    await Task.Delay(TimeSpan.FromSeconds(5)).ConfigureAwait(false);
+                    session.DeleteTempArgFile();
+                });
+            }
+
             // 等窗口出现；有自定义标题时持续改标题
             var title = inst.Settings["title"].Str;
             if (string.IsNullOrEmpty(title)) title = Settings.WindowTitle;
@@ -450,7 +494,7 @@ namespace PRL.Game
 
         static string MaskToken(string cmd)
         {
-            return Regex.Replace(cmd, @"(--accessToken\s+)(\S+)", m => m.Groups[1].Value + "********");
+            return Regex.Replace(cmd, @"(--(?:accessToken|session)\s+)(\S+)", m => m.Groups[1].Value + "********", RegexOptions.IgnoreCase);
         }
 
         /// <summary>导出启动脚本（.bat），方便排查或脱离启动器直接运行</summary>
@@ -465,21 +509,45 @@ namespace PRL.Game
             var (jvm, main, game) = BuildArguments(inst, info, java, auth, inst.NativesDir, assetsRoot);
             var all = new List<string>(jvm) { main };
             all.AddRange(game);
+            // 导出的脚本默认不写入令牌：令牌改由运行时的 PRL_ACCESS_TOKEN 环境变量提供。
+            const string TokenPlaceholder = "__PRL_ACCESS_TOKEN__";
+            var token = auth.AccessToken ?? "";
+            for (int i = 0; i < all.Count; i++)
+                if (!string.IsNullOrEmpty(token) && all[i] == token) all[i] = TokenPlaceholder;
+
             var javaExe = java.JavawPath.Replace("javaw.exe", "java.exe");
             var sb = new StringBuilder();
             sb.AppendLine("@echo off");
             sb.AppendLine("chcp 65001 >nul");
-            sb.AppendLine($"rem 由 {Branding.AppName} 导出：{inst.Id}（包含账号令牌，不要发给别人）");
+            sb.AppendLine($"rem 由 {Branding.AppName} 导出：{inst.Id}");
+            sb.AppendLine("rem 本脚本不包含账号令牌；运行前请先设置环境变量 PRL_ACCESS_TOKEN。");
+            sb.AppendLine("if not defined PRL_ACCESS_TOKEN (");
+            sb.AppendLine("  echo 需要先设置环境变量 PRL_ACCESS_TOKEN 再运行此脚本。");
+            sb.AppendLine("  echo 例：set PRL_ACCESS_TOKEN=你的令牌");
+            sb.AppendLine("  pause");
+            sb.AppendLine("  exit /b 1");
+            sb.AppendLine(")");
             sb.AppendLine($"cd /d \"{inst.GameDir}\"");
             if (java.Major >= 9)
             {
-                // cmd 一行最多 8191 字符，模组版本的 classpath 远超这个长度：参数放进同名 .args 文件
+                // cmd 一行最多 8191 字符，模组版本的 classpath 远超这个长度：参数放进同名 .args 文件。
+                // .args 里只有占位符；运行时用 PowerShell 替换到 %TEMP%，退出后删除。
                 var argPath = Path.ChangeExtension(path, ".args");
                 File.WriteAllText(argPath, string.Join("\n", all.Select(ArgFileQuote)), Encoding.Default);
-                sb.AppendLine($"\"{javaExe}\" @\"{Path.GetFileName(argPath)}\"".Replace("@\"", "@\"%~dp0"));
+                var argFullPath = Path.GetFullPath(argPath).Replace("'", "''");
+                sb.AppendLine("set \"PRL_ARGS=%TEMP%\\prl-args-%RANDOM%-%RANDOM%.txt\"");
+                sb.AppendLine($"powershell -NoProfile -ExecutionPolicy Bypass -Command \"$p='{argFullPath}'; $t=$env:PRL_ACCESS_TOKEN; if(-not $t){{exit 2}}; (Get-Content -LiteralPath $p -Raw).Replace('{TokenPlaceholder}',$t) | Set-Content -LiteralPath $env:PRL_ARGS -Encoding Default\"");
+                sb.AppendLine("if errorlevel 1 (echo 生成临时参数文件失败。 & pause & exit /b 1)");
+                sb.AppendLine($"\"{javaExe}\" @\"%PRL_ARGS%\"");
+                sb.AppendLine("del \"%PRL_ARGS%\" >nul 2>nul");
             }
             else
-                sb.AppendLine("\"" + javaExe + "\" " + string.Join(" ", all.Select(a => Util.QuoteArg(a).Replace("%", "%%"))));
+            {
+                var line = string.Join(" ", all.Select(a => a == TokenPlaceholder
+                    ? "\"%PRL_ACCESS_TOKEN%\""
+                    : Util.QuoteArg(a).Replace("%", "%%")));
+                sb.AppendLine("\"" + javaExe + "\" " + line);
+            }
             sb.AppendLine("pause");
             File.WriteAllText(path, sb.ToString(), new UTF8Encoding(false)); // 配合 chcp 65001；.args 仍用本地代码页，java 启动器按它读
             return path;

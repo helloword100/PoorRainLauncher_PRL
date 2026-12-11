@@ -23,7 +23,7 @@ namespace PRL.Update
             return rsa;
         }
 
-        /// <summary>公钥指纹：SHA-256(模数 || 指数) 的前 16 个十六进制字符</summary>
+        /// <summary>公钥指纹：SHA-256(模数 || 指数) 的完整 64 个十六进制字符</summary>
         public static string Fingerprint(string publicXml)
         {
             using (var rsa = LoadKey(publicXml))
@@ -32,9 +32,12 @@ namespace PRL.Update
                 var buf = new byte[p.Modulus.Length + p.Exponent.Length];
                 Buffer.BlockCopy(p.Modulus, 0, buf, 0, p.Modulus.Length);
                 Buffer.BlockCopy(p.Exponent, 0, buf, p.Modulus.Length, p.Exponent.Length);
-                return Util.Sha256(buf).Substring(0, 16);
+                return Util.Sha256(buf);
             }
         }
+
+        /// <summary>短指纹只用于列表里快速辨认，安全比对必须用完整指纹。</summary>
+        public static string ShortFingerprint(string publicXml) => Fingerprint(publicXml).Substring(0, 16);
 
         public static string Sign(byte[] payload, string privateXml)
         {
@@ -74,7 +77,9 @@ namespace PRL.Update
                 try { fp = Fingerprint(key); } catch { continue; }
                 foreach (var s in envelope["signatures"])
                 {
-                    if (s["key"].Str != null && s["key"].Str != fp) continue;
+                    var claimed = s["key"].Str;
+                    // 兼容旧版清单里的 16 位短指纹；新清单一律使用完整 64 位指纹。
+                    if (claimed != null && claimed != fp && claimed != fp.Substring(0, 16)) continue;
                     if (Verify(bytes, s["sig"].Str, key))
                         return (JNode.Parse(Encoding.UTF8.GetString(bytes)), fp);
                 }

@@ -6,6 +6,7 @@ using System.Windows;
 using System.Windows.Threading;
 using PRL.Accounts;
 using PRL.Core;
+using PRL.Game;
 using PRL.UI;
 using PRL.Update;
 
@@ -52,6 +53,7 @@ namespace PRL
             TaskManager.Dispatcher = Dispatcher;
             Log.Info($"{Branding.AppName} {AppInfo.VersionString} 启动，系统 {Util.OsVersion} {Util.OsArch}，数据目录 {Paths.DataDir}");
             Updater.CleanupOld();
+            LaunchService.CleanupTempArgFiles();
             Settings.Load();
             try { AccountStore.Load(); } catch (Exception ex) { Log.Error("读取账号失败", ex); }
             Theme.Apply(Settings.ThemeColor);

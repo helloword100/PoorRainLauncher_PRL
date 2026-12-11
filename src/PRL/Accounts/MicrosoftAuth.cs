@@ -55,14 +55,24 @@ namespace PRL.Accounts
         public static bool CanUseBrowserLogin => !HasClientId;
 
         /// <summary>网页登录地址。Client ID 用的是 Minecraft Java 版公开 ID，不是 PRL 私有应用。</summary>
-        public static string BrowserAuthorizeUrl()
+        public static string BrowserAuthorizeUrl(string state = null)
         {
-            return LiveAuthorizeUrl +
-                   "?client_id=" + Uri.EscapeDataString(Branding.CompatMicrosoftClientId) +
-                   "&response_type=code" +
-                   "&redirect_uri=" + Uri.EscapeDataString(LiveRedirectUri) +
-                   "&scope=" + Uri.EscapeDataString(LiveScope) +
-                   "&display=touch&locale=zh_CN";
+            var url = LiveAuthorizeUrl +
+                      "?client_id=" + Uri.EscapeDataString(Branding.CompatMicrosoftClientId) +
+                      "&response_type=code" +
+                      "&redirect_uri=" + Uri.EscapeDataString(LiveRedirectUri) +
+                      "&scope=" + Uri.EscapeDataString(LiveScope) +
+                      "&display=touch&locale=zh_CN";
+            if (!string.IsNullOrEmpty(state)) url += "&state=" + Uri.EscapeDataString(state);
+            return url;
+        }
+
+        /// <summary>一次登录的随机 state，防止把别的授权码/回调塞进这次登录。</summary>
+        public static string NewState()
+        {
+            var bytes = new byte[16];
+            using (var rng = System.Security.Cryptography.RandomNumberGenerator.Create()) rng.GetBytes(bytes);
+            return BitConverter.ToString(bytes).Replace("-", "").ToLowerInvariant();
         }
 
         public static bool IsBrowserRedirect(string url)

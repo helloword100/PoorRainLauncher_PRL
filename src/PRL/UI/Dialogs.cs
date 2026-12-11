@@ -120,7 +120,7 @@ namespace PRL.UI
             panel.Children.Add(new TextBlock { Text = $"{signerText} · 来源 {new Uri(info.FoundAt).Host} · {Util.FormatSize(info.Size)}", Style = S("Sub"), Margin = new Thickness(0, 4, 0, 10) });
             if (!string.IsNullOrWhiteSpace(info.Notes))
                 panel.Children.Add(new TextBox { Text = info.Notes, IsReadOnly = true, TextWrapping = TextWrapping.Wrap, MaxHeight = 220, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalContentAlignment = VerticalAlignment.Top });
-            panel.Children.Add(new TextBlock { Text = string.Equals(info.Signer, "unsigned", StringComparison.OrdinalIgnoreCase) ? "官方仓库未签名清单；下载后会强制校验 SHA-256。" : "更新文件经过发布者签名校验，可以从任意镜像下载。", Style = S("Sub"), Margin = new Thickness(0, 10, 0, 0) });
+            panel.Children.Add(new TextBlock { Text = string.Equals(info.Signer, "unsigned", StringComparison.OrdinalIgnoreCase) ? "官方仓库未签名清单；只从受信任发布域名下载，并强制校验 SHA-256。" : "更新文件经过发布者签名校验；下载地址仍必须是 HTTPS。", Style = S("Sub"), Margin = new Thickness(0, 10, 0, 0) });
             var r = await ShowAsync("发现新版本", panel, new[] { "以后再说", "立即更新" }, primary: 1, width: 520);
             if (r == 1)
             {

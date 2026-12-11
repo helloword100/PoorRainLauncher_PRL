@@ -33,12 +33,24 @@ namespace PRL.Core
 
         static void Write(string level, string msg)
         {
-            var line = $"[{DateTime.Now:HH:mm:ss.fff}] [{level}] {msg}";
+            var line = $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff}] [{level}] {msg}";
             lock (Lock)
             {
                 Recent.AddLast(line);
                 while (Recent.Count > 500) Recent.RemoveFirst();
-                try { File.AppendAllText(FilePath, line + Environment.NewLine, Encoding.UTF8); } catch { }
+                try
+                {
+                    // 单文件 5 MB 上限，防止 EasyTier 全量输出无限增长
+                    const long maxBytes = 5 * 1024 * 1024;
+                    if (File.Exists(FilePath) && new FileInfo(FilePath).Length > maxBytes)
+                    {
+                        var prev = Path.Combine(Paths.Logs, "launcher.prev.log");
+                        try { if (File.Exists(prev)) File.Delete(prev); } catch { }
+                        try { File.Move(FilePath, prev); } catch { }
+                    }
+                    File.AppendAllText(FilePath, line + Environment.NewLine, Encoding.UTF8);
+                }
+                catch { }
             }
             System.Diagnostics.Debug.WriteLine(line);
         }

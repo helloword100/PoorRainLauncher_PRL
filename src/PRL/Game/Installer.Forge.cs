@@ -27,6 +27,8 @@ namespace PRL.Game
             public JNode VersionJson;
             public bool Legacy;
             public LoaderType Loader;
+            public readonly Dictionary<string, string> LibrarySha1 = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            public readonly HashSet<string> BundledFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
             public List<DownloadItem> ProfileLibraries(GameRepo repo)
             {
@@ -36,7 +38,12 @@ namespace PRL.Game
                 {
                     var lib = new Library(j);
                     var a = lib.Artifact(repo.Libraries);
-                    if (a != null && !string.IsNullOrEmpty(a.Url)) list.Add(a);
+                    if (a != null && !string.IsNullOrEmpty(a.Url))
+                    {
+                        list.Add(a);
+                        if (!string.IsNullOrEmpty(a.Sha1))
+                            LibrarySha1[Path.GetFullPath(a.Path)] = a.Sha1;
+                    }
                 }
                 return list;
             }
@@ -71,12 +78,34 @@ namespace PRL.Game
             return $"https://maven.minecraftforge.net/net/minecraftforge/forge/{fullVer}/forge-{fullVer}-installer.jar";
         }
 
+        /// <summary>
+        /// 从官方 Maven 元数据取 .sha1。安装器 JAR 会被执行 processor，必须先拿到官方校验值；
+        /// 即使实际下载走镜像，也按官方 SHA-1 校验，镜像无法单独替换成恶意 JAR。
+        /// </summary>
+        static async Task<string> FetchOfficialSha1Async(string url, CancellationToken ct)
+        {
+            string text;
+            try
+            {
+                text = await Http.GetStringAsync(url + ".sha1", ct, mirror: false, timeoutSec: 25).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                throw new Exception("无法从官方 Maven 获取安装器 SHA-1，出于安全考虑拒绝执行未校验的安装器。请稍后重试。" + ex.Message, ex);
+            }
+            var m = Regex.Match(text ?? "", @"\b[0-9a-fA-F]{40}\b");
+            if (!m.Success)
+                throw new Exception("官方 Maven 返回的 SHA-1 格式无效，出于安全考虑拒绝执行未校验的安装器。");
+            return m.Value.ToLowerInvariant();
+        }
+
         static async Task<ForgeContext> PrepareForgeAsync(GameRepo repo, InstallRequest req, LauncherTask task, double from, double to)
         {
             var ct = task?.Token ?? default;
             var name = LoaderInfo.Name(req.Loader);
             task?.Report(from, $"下载 {name} 安装器…");
             var url = await ForgeInstallerUrlAsync(req, ct).ConfigureAwait(false);
+            var sha1 = await FetchOfficialSha1Async(url, ct).ConfigureAwait(false);
             var ctx = new ForgeContext
             {
                 Loader = req.Loader,
@@ -84,7 +113,7 @@ namespace PRL.Game
                 TempDir = Path.Combine(Paths.Temp, "forge-" + Guid.NewGuid().ToString("N")),
             };
             Directory.CreateDirectory(ctx.TempDir);
-            await Downloader.DownloadFileAsync(new DownloadItem(url, ctx.InstallerPath), task, from, to).ConfigureAwait(false);
+            await Downloader.DownloadFileAsync(new DownloadItem(url, ctx.InstallerPath, sha1), task, from, to).ConfigureAwait(false);
 
             using (var zip = ZipFile.OpenRead(ctx.InstallerPath))
             {
@@ -113,6 +142,14 @@ namespace PRL.Game
                     ctx.VersionJson = JNode.Parse(vtext);
                     // 安装器自带的 maven/ 目录（里面有一些服务器上没有的库）
                     Util.ExtractPrefix(zip, "maven/", repo.Libraries);
+                    // 这些文件来自已经校验过 SHA-1 的安装器，属于可信来源；记录路径供 processor 校验。
+                    foreach (var e in zip.Entries)
+                    {
+                        var n = e.FullName.Replace('\\', '/');
+                        if (!n.StartsWith("maven/", StringComparison.OrdinalIgnoreCase) || n.EndsWith("/")) continue;
+                        var rel = n.Substring("maven/".Length).Replace('/', '\\');
+                        ctx.BundledFiles.Add(Path.GetFullPath(Path.Combine(repo.Libraries, rel)));
+                    }
                 }
             }
             return ctx;
@@ -136,6 +173,29 @@ namespace PRL.Game
             if (java == null) throw new Exception("没有可用的 Java，无法完成安装");
             var javaExe = Path.Combine(Path.GetDirectoryName(java.JavawPath), "java.exe");
             if (!File.Exists(javaExe)) javaExe = java.JavawPath;
+
+            // 可执行 JAR 的 SHA-1：安装器 profile 里的库 + 合并后版本 JSON 里的库。
+            var hashes = new Dictionary<string, string>(ctx.LibrarySha1, StringComparer.OrdinalIgnoreCase);
+            foreach (var lj in info.Json["libraries"])
+            {
+                var lib = new Library(lj);
+                var a = lib.Artifact(repo.Libraries);
+                if (a != null && !string.IsNullOrEmpty(a.Sha1))
+                    hashes[Path.GetFullPath(a.Path)] = a.Sha1;
+            }
+            void VerifyExecutable(string path, bool required)
+            {
+                var full = Path.GetFullPath(path);
+                if (ctx.BundledFiles.Contains(full)) return; // 来自已校验 SHA-1 的安装器
+                if (!hashes.TryGetValue(full, out var expected) || string.IsNullOrEmpty(expected))
+                {
+                    if (required) throw new Exception($"无法校验将执行的安装器组件：{Path.GetFileName(path)}（缺少可信 SHA-1）");
+                    Log.Warn($"安装器 classpath 缺少 SHA-1，无法校验：{path}");
+                    return;
+                }
+                if (!string.Equals(Util.Sha1File(path), expected, StringComparison.OrdinalIgnoreCase))
+                    throw new Exception($"安装器组件 SHA-1 不匹配，可能被篡改：{Path.GetFileName(path)}");
+            }
 
             // 组装 data 变量表
             var data = new Dictionary<string, string>
@@ -205,11 +265,13 @@ namespace PRL.Game
 
                 var jarPath = repo.LibraryPath(jarName);
                 if (!File.Exists(jarPath)) throw new Exception($"安装器依赖缺失：{jarName}");
+                VerifyExecutable(jarPath, true);
                 var cp = new List<string> { jarPath };
                 foreach (var c in p["classpath"].StrList())
                 {
                     var cpPath = repo.LibraryPath(c);
                     if (!File.Exists(cpPath)) throw new Exception($"安装器依赖缺失：{c}");
+                    VerifyExecutable(cpPath, false);
                     cp.Add(cpPath);
                 }
                 string mainClass;

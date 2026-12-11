@@ -64,6 +64,9 @@ namespace PRL.Core
         static long _limiterBytes;
         static long _limiterTick = Stopwatch.GetTimestamp();
         static readonly object LimiterLock = new object();
+        const int MaxPerHost = 3;
+        static readonly ConcurrentDictionary<string, SemaphoreSlim> HostGates =
+            new ConcurrentDictionary<string, SemaphoreSlim>(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>批量下载。progressFrom/progressTo 用于把这一批映射到任务总进度的一段。</summary>
         public static async Task RunAsync(IList<DownloadItem> items, LauncherTask task, double progressFrom = 0, double progressTo = 1, string label = "下载文件", bool quickCheck = false)
@@ -151,8 +154,12 @@ namespace PRL.Core
 
             foreach (var url in candidates)
             {
+                var hostGate = HostGates.GetOrAdd(Mirrors.Host(url), _ => new SemaphoreSlim(MaxPerHost));
                 for (int attempt = 0; attempt < 2; attempt++)
                 {
+                    await hostGate.WaitAsync(ct).ConfigureAwait(false);
+                    try
+                    {
                     ct.ThrowIfCancellationRequested();
                     long got = 0;
                     try
@@ -188,6 +195,8 @@ namespace PRL.Core
                         Mirrors.ReportFailure(url);
                         Util.TryDelete(tmp);
                     }
+                    }
+                    finally { hostGate.Release(); }
                 }
             }
             Util.TryDelete(tmp);

@@ -36,6 +36,7 @@ namespace PRL
         {
             Current = this;
             InitializeComponent();
+            PreviewKeyDown += MainWindow_PreviewKeyDown;
             VersionTag.Text = "v" + AppInfo.VersionString;
             MusicPlayer.Refresh();
             MusicPlayer.Changed += () => Dispatcher.BeginInvoke((Action)UpdateMusicButton);
@@ -101,6 +102,23 @@ namespace PRL
 
         // ---------- 导航 ----------
         bool _syncingLayout;
+
+        void MainWindow_PreviewKeyDown(object sender, KeyEventArgs e)
+        {
+            if (Keyboard.Modifiers != ModifierKeys.Control) return;
+            string tab = e.Key switch
+            {
+                Key.D1 => "launch",
+                Key.D2 => "download",
+                Key.D3 => "link",
+                Key.D4 => "settings",
+                Key.D5 => "more",
+                _ => null
+            };
+            if (tab == null) return;
+            GoTab(tab);
+            e.Handled = true;
+        }
 
         void Nav_Checked(object sender, RoutedEventArgs e)
         {

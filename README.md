@@ -32,7 +32,7 @@
 - **联机**：服务器列表、MOTD / 人数 / 延迟、局域网扫描、一键进服；EasyTier 创建 / 加入房间（需要可用共享节点）。
 - **界面**：PCL 风格导航、圆角窗口、圆形账号头像、8 套主题色、背景图、雨滴动效。
 - **单文件**：`PRL.exe` 内置 WebView2 和 EasyTier 核心，不需要同目录 DLL；首次联机只做本地释放。
-- **便携**：配置、账号、日志、缓存都在 exe 旁边的 `PRL` 文件夹，整个目录可以拷走。
+- **便携**：配置、账号、日志、缓存都在 exe 旁边的 `PRL` 文件夹，整个目录可以拷走；账号受 Windows DPAPI 绑定，换电脑或换 Windows 用户后需要重新登录。
 
 > 不是 PCL 官方版；没有完整复刻 PCL 的音乐播放器界面、帮助页、主题市场和 EasyTier 房间外的更多 PCL 私有模块。EasyTier 房间依赖双方都能连上的共享节点。
 
@@ -46,6 +46,9 @@
 |---|---|
 | ![版本选择](docs/screenshots/versions.png) | ![设置](docs/screenshots/settings.png) |
 
+| OpenLauncher 组件主页 |
+|---|
+| ![组件主页](docs/screenshots/dashboard.png) |
 
 | PCL 百宝箱 |
 |---|
@@ -67,7 +70,7 @@
 | 内存优化 | 回收 PRL 托管堆、压缩工作集；管理员模式可清理 Windows standby 缓存，不结束游戏 |
 | 音乐 / 存档 | 标题栏背景音乐（PRL\Musics / PCL\Musics），当前版本存档一键打包备份，快捷打开截图目录 |
 | PCL 百宝箱 | 下载中心（游戏 / Mod / 资源 / Java / PCL2 官方页 / 源体检）+ PCL 导入、内存优化、存档备份、音乐、截图、日志 |
-| 更新 | PRL 官方 GitHub 仓库 + jsDelivr / ghfast 镜像；默认自动检查，下载 exe 强制 SHA-256 校验 |
+| 更新 | 官方清单使用内置 PRL 公钥签名，只从 GitHub raw 固定地址读取；exe 从 Release 资产及镜像下载并强制 SHA-256；新版本启动后 20 秒健康检查，失败自动回滚 |
 | 正版登录 | 内嵌 Microsoft Edge WebView2 登录页，登录后自动回到 PRL；WebView2 不可用时可在系统浏览器登录后粘贴回调地址 |
 
 ## 运行
@@ -128,14 +131,13 @@ PRL 不会接触你的微软密码；密码只输入在微软自己的页面里�
 ## 更新与下载镜像
 
 - 项目仓库：https://github.com/helloword100/PoorRainLauncher_PRL
-- 更新清单（任一可用）：
+- 更新清单（只从 raw 读取，已签名）：
   - `https://raw.githubusercontent.com/helloword100/PoorRainLauncher_PRL/main/release/update.json`
-  - `https://cdn.jsdelivr.net/gh/helloword100/PoorRainLauncher_PRL@main/release/update.json`
-  - `https://ghfast.top/https://raw.githubusercontent.com/helloword100/PoorRainLauncher_PRL/main/release/update.json`
+  - `https://raw.githubusercontent.com/helloword100/PoorRainLauncher_PRL/main/update.json`
 - 发布资产：`https://github.com/helloword100/PoorRainLauncher_PRL/releases`
-- 国内镜像：`ghfast.top` / `gh-proxy.com` / jsDelivr（见 `Branding.cs`）
+- exe 国内镜像：`ghfast.top` / `gh-proxy.com` / jsDelivr（只用于下载 exe，不用于清单）
 
-更新清单可以直接放在仓库根目录或 `release/update.json`（仓库里已经准备好 2.0.4 的清单）。PRL 官方仓库允许无签名清单（只允许更新程序本身，不允许下发配置），下载 exe 后仍强制校验 SHA-256；第三方更新源请使用签名清单。发布时把 `PRL.exe` 作为 GitHub Release 资产上传，清单里的 `urls` 指向它即可。
+更新清单放在 `release/update.json`，由内置的 PRL 发布公钥签名。启动器只从 `raw.githubusercontent.com` 的固定清单地址拉取；ghfast / gh-proxy / jsDelivr 只作为 exe 下载镜像，不能改写清单。清单里的 `urls` 只指向 GitHub Release 资产及其镜像，不再从 main 分支下载 exe。发布时把 `PRL.exe` 和 `update.json` 都作为 GitHub Release 资产上传。
 
 ## 编译
 
@@ -149,7 +151,7 @@ PRL 不会接触你的微软密码；密码只输入在微软自己的页面里�
 
 ```text
 dist\PRL\PRL.exe
-dist\PRL-2.0.4-win-x64.zip
+dist\PRL-2.0.5-win-x64.zip
 ```
 
 只编译主程序：
@@ -157,6 +159,15 @@ dist\PRL-2.0.4-win-x64.zip
 ```powershell
 dotnet build .\src\PRL\PRL.csproj -c Release
 ```
+
+## 测试
+
+```powershell
+dotnet run --project tests\PRL.Tests\PRL.Tests.csproj -c Release
+powershell -ExecutionPolicy Bypass -File tools\verify-release.ps1 -SkipNetwork
+```
+
+测试覆盖更新源白名单、签名 / 指纹、PathGuard 路径穿越、原子保存恢复和发布清单格式；`verify-release.ps1` 去掉 `-SkipNetwork` 会逐个检查清单里的下载 URL。
 
 ## 目录
 
@@ -178,10 +189,11 @@ tools/Release/ 上游 OpenLauncher 的发布工具（PRL 默认未配置签名�
 - **EasyTier 房间依赖共享节点**：PRL 会在首次创建/加入房间时释放内置 EasyTier 2.6.4；房主和加入者需要能连到同一个共享节点。默认填的是 PCL 社区节点，失效时在“联机 → 共享节点设置”换成你自己的。
 - **没有导入 PCL 的账号令牌**：PCL 的账号存储格式与 OpenLauncher 不兼容，也不适合在不了解格式的情况下强行读取；请在 PRL 里重新添加离线 / 微软 / 外置账号。
 - **PCL2 源码本身不可直接构建**：`MeloongCore` 子模块在提供的 zip 里是空目录，因此 PRL 没有链接 PCL2 程序集。
-- **更新使用未签名清单**：只对 `helloword100/PoorRainLauncher_PRL` 官方仓库允许无签名 `update.json`，第三方源仍建议配置签名公钥；exe 始终校验 SHA-256。
+- **更新使用签名清单**：内置 PRL 发布公钥已启用，官方 `update.json` 使用 RSA-SHA256 签名；无签名官方清单只作为过渡，且只匹配内置固定 URL。exe 只从 GitHub Release 资产及其镜像下载并校验 SHA-256；新版本启动后有 20 秒健康检查，失败自动回滚。第三方源仍必须配置签名公钥。
 
 ## 版本
 
+- **2.0.5**：安全与可靠性更新：官方清单 RSA 签名、清单源白名单收紧、安装器 SHA-1 校验、原子保存、单游戏会话、启动令牌临时文件清理、EasyTier DHCP、默认并发 12。
 - **2.0.4**：新增壁纸定义、PCL / OpenLauncher 双模式、可编排组件主页（可加新组件）；“人民镜像 / 光速镜像”版本下载优先走国内镜像。
 - **2.0.3**：仓库地址修正为 `helloword100/PoorRainLauncher_PRL`。
 - **2.0.2**：GitHub 仓库 + jsDelivr / ghfast / gh-proxy 更新源与下载镜像；未签名官方清单支持。

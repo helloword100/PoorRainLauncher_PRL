@@ -109,7 +109,7 @@ namespace PRL.Core
                 Peers = Peers,
                 HostId = RandomHex(6),
             };
-            var args = BaseArgs(room, listener, rpc, "10.114.114.114", "PRL-Server-" + room.HostId);
+            var args = BaseArgs(room, listener, rpc, "10.0.0.1", "PRL-Server-" + room.HostId);
             args.Add("--tcp-whitelist=" + gamePort);
             args.Add("--udp-whitelist=" + gamePort);
             lock (Gate)
@@ -133,12 +133,14 @@ namespace PRL.Core
             Stop();
             int listener = FreePort(), rpc = FreePort();
             int local = FreePort();
-            int hostPart = 20 + new Random(Guid.NewGuid().GetHashCode()).Next(180);
-            var args = BaseArgs(room, listener, rpc, "10.114.114." + hostPart, "PRL-Client-" + RandomHex(6));
+            // 加入者不再随机挑 10.114.114.x：DHCP 会自动分配并处理冲突，避免多人房间撞 IP。
+            var args = BaseArgs(room, listener, rpc, null, "PRL-Client-" + RandomHex(6));
+            args.Add("--dhcp");
+            args.Add("true");
             args.Add("--tcp-whitelist=0");
             args.Add("--udp-whitelist=0");
-            args.Add("--port-forward=tcp://127.0.0.1:" + local + "/10.114.114.114:" + room.GamePort);
-            args.Add("--port-forward=udp://127.0.0.1:" + local + "/10.114.114.114:" + room.GamePort);
+            args.Add("--port-forward=tcp://127.0.0.1:" + local + "/10.0.0.1:" + room.GamePort);
+            args.Add("--port-forward=udp://127.0.0.1:" + local + "/10.0.0.1:" + room.GamePort);
             lock (Gate)
             {
                 IsHost = false;
@@ -160,9 +162,14 @@ namespace PRL.Core
 
         static List<string> BaseArgs(RoomInfo room, int listener, int rpc, string ip, string hostName)
         {
-            var args = new List<string>
+            var args = new List<string>();
+            if (!string.IsNullOrEmpty(ip))
             {
-                "-i", ip,
+                args.Add("-i");
+                args.Add(ip);
+            }
+            args.AddRange(new[]
+            {
                 "--network-name=" + room.NetworkName,
                 "--network-secret=" + room.NetworkSecret,
                 "--listeners", "tcp://0.0.0.0:" + listener,
@@ -172,7 +179,7 @@ namespace PRL.Core
                 "--use-smoltcp", "true",
                 "--private-mode", "true",
                 "--latency-first", "true",
-            };
+            });
             foreach (var peer in room.Peers ?? new List<string>())
             {
                 args.Add("-p");

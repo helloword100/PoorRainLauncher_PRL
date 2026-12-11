@@ -29,7 +29,7 @@ namespace PRL.Core
             // .NET Framework 4.8 默认跟随系统 TLS；老系统兜底打开 1.2
             if (ServicePointManager.SecurityProtocol != SecurityProtocolType.SystemDefault)
                 ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
-            ServicePointManager.DefaultConnectionLimit = 256;
+            ServicePointManager.DefaultConnectionLimit = 64;
             ServicePointManager.Expect100Continue = false;
             var handler = new HttpClientHandler
             {

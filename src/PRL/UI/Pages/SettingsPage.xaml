@@ -120,9 +120,9 @@
                             </ComboBox>
                         </Grid>
                         <Grid Margin="0,0,0,8">
-                            <TextBlock Text="同时下载数" VerticalAlignment="Center"/>
+                            <TextBlock Text="同时下载数（建议 8–16）" VerticalAlignment="Center"/>
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                                <Slider x:Name="Threads" Width="200" Minimum="1" Maximum="128" IsSnapToTickEnabled="True" TickFrequency="1" ValueChanged="Threads_ValueChanged"/>
+                                <Slider x:Name="Threads" Width="200" Minimum="1" Maximum="32" IsSnapToTickEnabled="True" TickFrequency="1" ValueChanged="Threads_ValueChanged"/>
                                 <TextBlock x:Name="ThreadsText" Width="40" TextAlignment="Right" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Grid>
@@ -226,17 +226,21 @@
                             <TextBlock Text="信任的发布者" FontWeight="SemiBold" VerticalAlignment="Center"/>
                             <Button Content="添加公钥" HorizontalAlignment="Right" Click="AddKey_Click"/>
                         </Grid>
-                        <TextBlock Style="{StaticResource Sub}" Text="只有被这里的公钥签名的更新才会被安装。原作者不再维护时，可以添加你信任的社区维护者的公钥来继续接收更新。" Margin="0,0,0,8"/>
+                        <TextBlock Style="{StaticResource Sub}" Text="优先接受这里的公钥签名清单。PRL 官方仓库允许无签名清单，但只从内置的固定 URL 读取，并强制校验文件 SHA-256；第三方清单仍必须签名。原作者不再维护时，可以添加你信任的社区维护者公钥。" Margin="0,0,0,8"/>
                         <ItemsControl x:Name="KeyList">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <Border Background="{DynamicResource Bg}" CornerRadius="7" Padding="10,7" Margin="0,0,0,5">
                                         <Grid>
-                                            <StackPanel>
-                                                <TextBlock Text="{Binding Fingerprint}" FontFamily="Consolas" FontWeight="SemiBold"/>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Margin="0,0,8,0">
+                                                <TextBlock Text="{Binding Fingerprint}" FontFamily="Consolas" FontWeight="SemiBold" TextWrapping="Wrap"/>
                                                 <TextBlock Text="{Binding Origin}" Style="{StaticResource Sub}"/>
                                             </StackPanel>
-                                            <Button Content="移除" Style="{StaticResource Ghost}" HorizontalAlignment="Right" Click="RemoveKey_Click" Visibility="{Binding RemovableVis}"/>
+                                            <Button Grid.Column="1" Content="移除" Style="{StaticResource Ghost}" VerticalAlignment="Center" Click="RemoveKey_Click" Visibility="{Binding RemovableVis}"/>
                                         </Grid>
                                     </Border>
                                 </DataTemplate>

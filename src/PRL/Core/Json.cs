@@ -258,12 +258,7 @@ namespace PRL.Core
 
         public void SaveFile(string path, bool indent = true)
         {
-            var dir = Path.GetDirectoryName(path);
-            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-            var tmp = path + ".tmp";
-            File.WriteAllText(tmp, ToJson(indent), new UTF8Encoding(false));
-            if (File.Exists(path)) File.Delete(path);
-            File.Move(tmp, path);
+            AtomicFile.WriteAllText(path, ToJson(indent), new UTF8Encoding(false));
         }
 
         sealed class Parser
