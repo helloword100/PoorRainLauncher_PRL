@@ -41,6 +41,12 @@ namespace PRL.Accounts
         public string ClientToken { get; set; }
         /// <summary>可选：皮肤地址（用于头像）</summary>
         public string SkinUrl { get; set; }
+        /// <summary>离线账号：本地皮肤文件名（位于 PRL\skins），不保存绝对路径</summary>
+        public string SkinFile { get; set; }
+        /// <summary>离线账号：true = Alex 细手臂，false = Steve 粗手臂</summary>
+        public bool SkinSlim { get; set; }
+        /// <summary>离线账号：皮肤来源说明（本地文件 / Mojang 正版 ID），只用于界面展示</summary>
+        public string SkinSource { get; set; }
         /// <summary>上次使用（UTC）</summary>
         public DateTime LastUsed { get; set; }
         /// <summary>
@@ -90,7 +96,7 @@ namespace PRL.Accounts
         {
             Type = o.Type; Name = o.Name; Uuid = o.Uuid; AccessToken = o.AccessToken; RefreshToken = o.RefreshToken; AuthFlow = o.AuthFlow; AuthClientId = o.AuthClientId;
             ExpiresAt = o.ExpiresAt; Xuid = o.Xuid; ServerUrl = o.ServerUrl; ServerName = o.ServerName; LoginName = o.LoginName;
-            ClientToken = o.ClientToken; SkinUrl = o.SkinUrl; LastUsed = o.LastUsed; ProfilePending = o.ProfilePending;
+            ClientToken = o.ClientToken; SkinUrl = o.SkinUrl; SkinFile = o.SkinFile; SkinSlim = o.SkinSlim; SkinSource = o.SkinSource; LastUsed = o.LastUsed; ProfilePending = o.ProfilePending;
         }
 
         // ---------- 序列化 ----------
@@ -112,6 +118,9 @@ namespace PRL.Accounts
                 .Set("loginName", LoginName)
                 .Set("clientToken", ClientToken)
                 .Set("skinUrl", SkinUrl)
+                .Set("skinFile", SkinFile)
+                .Set("skinSlim", SkinSlim)
+                .Set("skinSource", SkinSource)
                 .Set("lastUsed", AccountUtil.FormatTime(LastUsed))
                 .Set("profilePending", ProfilePending);
         }
@@ -143,6 +152,9 @@ namespace PRL.Accounts
                 LoginName = n["loginName"].Str,
                 ClientToken = n["clientToken"].Str,
                 SkinUrl = n["skinUrl"].Str,
+                SkinFile = n["skinFile"].Str,
+                SkinSlim = n["skinSlim"].Bool,
+                SkinSource = n["skinSource"].Str,
                 LastUsed = AccountUtil.ParseTime(n["lastUsed"].Str),
                 ProfilePending = n["profilePending"].Bool,
             };

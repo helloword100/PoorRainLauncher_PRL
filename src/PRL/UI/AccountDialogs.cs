@@ -25,10 +25,28 @@ namespace PRL.UI
                     var row = new Grid { Tag = a };
                     row.ColumnDefinitions.Add(new ColumnDefinition());
                     row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                    row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                     var info = new StackPanel();
                     info.Children.Add(new TextBlock { Text = a.Name, FontWeight = FontWeights.SemiBold, FontSize = 14 });
                     info.Children.Add(new TextBlock { Text = a.TypeText + (a.Type == AccountType.Yggdrasil ? " · " + a.LoginName : ""), Style = S("Sub") });
                     row.Children.Add(info);
+                    var skin = new Button
+                    {
+                        Style = S("Ghost"),
+                        Content = "皮肤",
+                        ToolTip = a.Type == AccountType.Offline && OfflineSkin.HasSkin(a)
+                            ? "当前皮肤：" + (string.IsNullOrEmpty(a.SkinSource) ? "本地文件" : a.SkinSource)
+                            : "选择或从 Mojang 获取皮肤（仅离线账号）",
+                        Margin = new Thickness(0, 0, 6, 0),
+                        Visibility = a.Type == AccountType.Offline ? Visibility.Visible : Visibility.Collapsed
+                    };
+                    skin.Click += async (s, e) =>
+                    {
+                        e.Handled = true;
+                        await PickOfflineSkinAsync(a);
+                    };
+                    Grid.SetColumn(skin, 1);
+                    row.Children.Add(skin);
                     var del = new Button { Style = S("Ghost"), ToolTip = "删除这个账号", Content = new TextBlock { Text = "", Style = S("Icon") } };
                     del.Click += async (s, e) =>
                     {
@@ -39,7 +57,7 @@ namespace PRL.UI
                             list.Items.Remove(list.Items.Cast<object>().FirstOrDefault(x => (x as Grid)?.Tag == a));
                         }
                     };
-                    Grid.SetColumn(del, 1);
+                    Grid.SetColumn(del, 2);
                     row.Children.Add(del);
                     list.Items.Add(row);
                     if (a == AccountStore.Selected) list.SelectedItem = row;
@@ -74,6 +92,8 @@ namespace PRL.UI
             AccountStore.AddOrUpdate(acc);
             AccountStore.Selected = acc;
             Dialogs.Toast($"已添加离线账号 {name}", MainWindow.ToastKind.Ok);
+            if (await Dialogs.Confirm("离线皮肤", "要现在为这个离线账号设置皮肤吗？\n可以选本地 PNG，也可以按正版 ID 从 Mojang 下载。设置后启动游戏会自动启用资源包。", "设置皮肤"))
+                await PickOfflineSkinAsync(acc);
         }
 
         static async Task AddMicrosoftAsync()
@@ -189,6 +209,91 @@ namespace PRL.UI
                 Dialogs.Toast($"已登录 {acc.Name}（{acc.TypeText}）", MainWindow.ToastKind.Ok);
             }
             catch (Exception ex) { await Dialogs.Alert("外置登录失败", ex.Message); }
+        }
+
+        static async Task PickOfflineSkinAsync(Account acc)
+        {
+            if (acc == null || acc.Type != AccountType.Offline) return;
+            bool has = OfflineSkin.HasSkin(acc);
+            var options = new System.Collections.Generic.List<string>
+            {
+                "选择本地 PNG 文件",
+                "从 Mojang 正版 ID 获取",
+            };
+            if (has) options.Add("清除当前皮肤");
+            var text = has
+                ? "当前皮肤：" + (string.IsNullOrEmpty(acc.SkinSource) ? "本地文件" : acc.SkinSource)
+                : "支持 64×32 / 64×64 PNG，也可以按正版 ID 从 Mojang 下载。";
+            var idx = await Dialogs.Choose("离线皮肤", text, options);
+            if (idx < 0) return;
+            if (idx == 0) { await PickLocalSkinAsync(acc); return; }
+            if (idx == 1) { await FetchMojangSkinAsync(acc); return; }
+            OfflineSkin.Clear(acc);
+            Dialogs.Toast("已清除皮肤", MainWindow.ToastKind.Ok);
+        }
+
+        static async Task PickLocalSkinAsync(Account acc)
+        {
+            var file = Pickers.PickFile("选择离线皮肤", "皮肤图片|*.png|所有文件|*.*");
+            if (string.IsNullOrEmpty(file)) return;
+            var model = await Dialogs.Choose("皮肤模型", "这个皮肤是粗手臂还是细手臂？", new[] { "Steve（粗手臂）", "Alex（细手臂）" });
+            if (model < 0) return;
+            var error = OfflineSkin.Save(acc, file, model == 1);
+            if (error != null) { await Dialogs.Alert("皮肤没有保存", error); return; }
+            Dialogs.Toast("离线皮肤已保存，启动游戏时会自动生成资源包", MainWindow.ToastKind.Ok);
+        }
+
+        /// <summary>按正版 ID / UUID 从 Mojang 拉取皮肤，先预览再保存</summary>
+        static async Task FetchMojangSkinAsync(Account acc)
+        {
+            var input = await Dialogs.Prompt("从 Mojang 获取皮肤", "正版 ID（如 Notch）或 32 位 UUID：", "", "Notch");
+            if (string.IsNullOrWhiteSpace(input)) return;
+
+            Dialogs.Toast("正在向 Mojang 查询皮肤…");
+            MojangSkin skin;
+            try
+            {
+                skin = await MojangSkins.FetchAsync(input, CancellationToken.None);
+            }
+            catch (AuthException ex) { await Dialogs.Alert("没有获取到皮肤", ex.Message); return; }
+            catch (Exception ex)
+            {
+                Log.Warn("从 Mojang 获取皮肤失败：" + ex);
+                await Dialogs.Alert("没有获取到皮肤", "连接 Mojang 失败：" + ex.Message);
+                return;
+            }
+
+            var panel = new StackPanel { Orientation = Orientation.Horizontal };
+            panel.Children.Add(new Image
+            {
+                Source = Skins.RenderHead(skin.Png, 96),
+                Width = 96,
+                Height = 96,
+                Margin = new Thickness(0, 0, 16, 0),
+                VerticalAlignment = VerticalAlignment.Top,
+            });
+            var info = new StackPanel { MaxWidth = 290 };
+            info.Children.Add(new TextBlock { Text = skin.Name, FontWeight = FontWeights.SemiBold, FontSize = 15 });
+            info.Children.Add(new TextBlock
+            {
+                Text = (skin.Slim ? "Alex（细手臂）" : "Steve（粗手臂）") + (string.IsNullOrEmpty(skin.CapeUrl) ? "" : " · 带披风"),
+                Style = S("Sub"),
+                Margin = new Thickness(0, 4, 0, 0),
+            });
+            info.Children.Add(new TextBlock { Text = "UUID " + AccountUtil.Dashed(skin.Uuid), Style = S("Sub") });
+            info.Children.Add(new TextBlock
+            {
+                Text = "皮肤会保存到本地，只替换离线游戏里的默认模型；不会上传，服务器下发的皮肤仍然优先。",
+                Style = S("Sub"),
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 8, 0, 0),
+            });
+            panel.Children.Add(info);
+
+            if (await Dialogs.ShowAsync("使用这个皮肤？", panel, new[] { "取消", "使用" }, primary: 1, width: 500) != 1) return;
+            var error = OfflineSkin.SaveBytes(acc, skin.Png, skin.Slim, "Mojang · " + skin.Name);
+            if (error != null) { await Dialogs.Alert("皮肤没有保存", error); return; }
+            Dialogs.Toast($"已保存 {skin.Name} 的皮肤，启动游戏时会自动生成资源包", MainWindow.ToastKind.Ok);
         }
 
         static void CloseTop()

@@ -30,12 +30,32 @@ namespace PRL.Accounts
 
         public static async Task<BitmapSource> GetHeadAsync(Account acc, int size = 64)
         {
-            if (acc == null || acc.Type == AccountType.Offline || string.IsNullOrEmpty(acc.Uuid)) return null;
+            if (acc == null) return null;
             size = size <= 0 ? 64 : Math.Min(size, 512);
-            var key = AccountKey(acc);
-            var memKey = key + "@" + size;
+            var memKey = AccountKey(acc) + "@" + size;
             if (Memory.TryGetValue(memKey, out var hit) && DateTime.UtcNow - hit.time < MemoryTtl) return hit.bmp;
 
+            // 离线皮肤：本地文件，不需要联网
+            if (acc.Type == AccountType.Offline)
+            {
+                try
+                {
+                    var path = OfflineSkin.PathFor(acc);
+                    if (path == null || !File.Exists(path)) return null;
+                    var png = File.ReadAllBytes(path);
+                    var bmp = await Task.Run(() => RenderHead(png, size)).ConfigureAwait(false);
+                    if (bmp != null) Memory[memKey] = (bmp, DateTime.UtcNow);
+                    return bmp;
+                }
+                catch (Exception ex)
+                {
+                    Log.Warn($"读取离线皮肤失败（{acc.Name}）：{ex.Message}");
+                    return null;
+                }
+            }
+
+            if (string.IsNullOrEmpty(acc.Uuid)) return null;
+            var key = AccountKey(acc);
             try
             {
                 // 同一个账户同时被多处请求时只下载一次

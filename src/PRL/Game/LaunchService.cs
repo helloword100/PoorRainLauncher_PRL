@@ -186,6 +186,8 @@ namespace PRL.Game
             Directory.CreateDirectory(inst.GameDir);
             var assetsRoot = GameFiles.PrepareLegacyAssets(repo, info, inst.GameDir);
             EnsureDefaultLanguage(inst, info);
+            try { OfflineSkin.Prepare(inst, account, info); }
+            catch (Exception ex) { Log.Warn("应用离线皮肤失败（不影响启动）：" + ex.Message); }
 
             task.Report(0.9, "生成启动参数…");
             var (jvm, mainClass, game) = BuildArguments(inst, info, java, auth, natives, assetsRoot, serverOverride);

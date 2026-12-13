@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
+using System.Text;
 using PRL;
 using PRL.Accounts;
 using PRL.Content;
@@ -46,8 +47,12 @@ namespace PRL.Tests
             TestVersionMerge();
             TestModpack();
             TestVersionsAndInvite();
+            TestOfflineSkin();
+            TestOfflineSkinPack();
+            TestMojangSkin();
+            if (args.Any(a => a == "--live")) TestMojangSkinLive();
             TestOAuthState();
-            TestManifest(args.FirstOrDefault());
+            TestManifest(args.FirstOrDefault(a => !a.StartsWith("--")));
 
             Console.WriteLine();
             Console.WriteLine($"通过 {_passed}，失败 {_failed}");
@@ -212,6 +217,172 @@ namespace PRL.Tests
             Check(parsed.Peers.Count == 1 && parsed.Peers[0] == "tcp://hub.example:11010", "邀请码保留共享节点");
         }
 
+        static void TestOfflineSkin()
+        {
+            Console.WriteLine("[离线皮肤]");
+            var png = Path.Combine(Environment.CurrentDirectory, "test-skin-" + Guid.NewGuid().ToString("N") + ".png");
+            try
+            {
+                using (var bmp = new System.Drawing.Bitmap(64, 64))
+                using (var g = System.Drawing.Graphics.FromImage(bmp))
+                {
+                    g.Clear(System.Drawing.Color.SteelBlue);
+                    bmp.Save(png, System.Drawing.Imaging.ImageFormat.Png);
+                }
+                var acc = OfflineAuth.Create("PRLSkinTest");
+                var err = OfflineSkin.Save(acc, png, true);
+                Check(err == null, "保存离线皮肤", err);
+                Check(File.Exists(OfflineSkin.PathFor(acc)), "皮肤文件落在 PRL\\skins");
+                Check(acc.SkinSlim && !string.IsNullOrEmpty(acc.SkinFile), "保存皮肤模型");
+                var clone = Account.FromJson(acc.ToJson());
+                Check(clone != null && clone.SkinFile == acc.SkinFile && clone.SkinSlim, "皮肤字段随账号序列化");
+                var head = Skins.GetHeadAsync(acc, 64).GetAwaiter().GetResult();
+                Check(head != null && head.PixelWidth == 64 && head.PixelHeight == 64, "离线皮肤渲染头像");
+                OfflineSkin.Clear(acc);
+                Check(!File.Exists(OfflineSkin.PathFor(acc)), "清除离线皮肤");
+                AccountStore.Remove(acc);
+            }
+            catch (Exception ex) { Check(false, "离线皮肤流程", ex.Message); }
+            finally { try { File.Delete(png); } catch { } }
+        }
+
+        static void TestOfflineSkinPack()
+        {
+            Console.WriteLine("[离线皮肤资源包]");
+            var root = Path.Combine(Environment.CurrentDirectory, "prl-skin-repo-" + Guid.NewGuid().ToString("N"));
+            var png = Path.Combine(root, "skin.png");
+            try
+            {
+                Directory.CreateDirectory(Path.Combine(root, "versions", "test"));
+                using (var bmp = new System.Drawing.Bitmap(64, 64))
+                using (var g = System.Drawing.Graphics.FromImage(bmp))
+                {
+                    g.Clear(System.Drawing.Color.IndianRed);
+                    bmp.Save(png, System.Drawing.Imaging.ImageFormat.Png);
+                }
+                var json = @"{""id"":""test"",""mainClass"":""net.minecraft.client.main.Main"",""clientVersion"":""1.20.1"",""releaseTime"":""2023-06-12T00:00:00Z"",""libraries"":[]}";
+                File.WriteAllText(Path.Combine(root, "versions", "test", "test.json"), json);
+                var repo = new GameRepo(root);
+                var inst = new Instance(repo, "test");
+                var acc = OfflineAuth.Create("PRLSkinPack");
+                var err = OfflineSkin.Save(acc, png, false);
+                Check(err == null, "准备离线皮肤");
+                OfflineSkin.Prepare(inst, acc, inst.Info);
+                var pack = Path.Combine(root, "resourcepacks", OfflineSkin.PackName);
+                Check(File.Exists(pack), "生成 PRL-Skin.zip");
+                using (var zip = ZipFile.OpenRead(pack))
+                {
+                    Check(zip.GetEntry("pack.mcmeta") != null, "资源包 pack.mcmeta");
+                    Check(zip.GetEntry("assets/minecraft/textures/entity/player/wide/steve.png") != null, "1.20.1 宽手臂纹理");
+                }
+                var options = File.ReadAllText(Path.Combine(root, "options.txt"));
+                Check(options.Contains("file/" + OfflineSkin.PackName), "options.txt 启用资源包");
+                OfflineSkin.Clear(acc);
+                OfflineSkin.Prepare(inst, acc, inst.Info);
+                Check(!File.Exists(pack), "清除皮肤后删除资源包");
+                Check(!File.ReadAllText(Path.Combine(root, "options.txt")).Contains("file/" + OfflineSkin.PackName), "options.txt 移除资源包");
+                AccountStore.Remove(acc);
+            }
+            catch (Exception ex) { Check(false, "离线皮肤资源包流程", ex.Message); }
+            finally { try { Directory.Delete(root, true); } catch { } }
+        }
+
+        static void TestMojangSkin()
+        {
+            Console.WriteLine("[Mojang 皮肤]");
+            Check(MojangSkins.IsUuid("069a79f444e94726a5befca90e38aaf5"), "识别 32 位 UUID");
+            Check(MojangSkins.IsUuid("069a79f4-44e9-4726-a5be-fca90e38aaf5"), "识别带横线 UUID");
+            Check(!MojangSkins.IsUuid("Notch"), "正版 ID 不是 UUID");
+            Check(!MojangSkins.IsUuid(""), "空输入不是 UUID");
+            Check(!MojangSkins.IsUuid("hello world"), "乱输入不是 UUID");
+
+            var slimProfile = MojangSkins.ParseProfile(Profile("Notch", "069a79f444e94726a5befca90e38aaf5", "http://textures.minecraft.net/texture/abc", "slim", null));
+            Check(slimProfile != null && slimProfile.Name == "Notch", "解析档案名字");
+            Check(slimProfile.Uuid == "069a79f444e94726a5befca90e38aaf5", "解析档案 UUID");
+            Check(slimProfile.Slim, "解析 slim 细手臂");
+            Check(slimProfile.SkinUrl == "http://textures.minecraft.net/texture/abc", "解析皮肤地址");
+            Check(string.IsNullOrEmpty(slimProfile.CapeUrl), "没有披风");
+
+            var wideProfile = MojangSkins.ParseProfile(Profile("Steve", null, "https://textures.minecraft.net/texture/def", null, "https://textures.minecraft.net/texture/cape"));
+            Check(!wideProfile.Slim, "没有 model 时按粗手臂");
+            Check(wideProfile.CapeUrl != null && wideProfile.CapeUrl.EndsWith("/cape"), "解析披风地址");
+
+            var noSkin = MojangSkins.ParseProfile(Profile("Nobody", null, null, null, null));
+            Check(noSkin != null && string.IsNullOrEmpty(noSkin.SkinUrl), "没有皮肤时地址为空");
+
+            var broken = JNode.Obj().Set("id", "069a79f444e94726a5befca90e38aaf5").Set("name", "Broken")
+                .Set("properties", JNode.Arr(new[] { JNode.Obj().Set("name", "textures").Set("value", "!!!not-base64!!!") }));
+            var brokenSkin = MojangSkins.ParseProfile(broken);
+            Check(brokenSkin != null && string.IsNullOrEmpty(brokenSkin.SkinUrl), "坏 textures 属性不抛异常");
+
+            // 从 Mojang 拿到的字节直接落盘，不用经过临时文件
+            var acc = OfflineAuth.Create("PRLMojangSkin");
+            try
+            {
+                byte[] png;
+                using (var bmp = new System.Drawing.Bitmap(64, 64))
+                using (var g = System.Drawing.Graphics.FromImage(bmp))
+                using (var ms = new MemoryStream())
+                {
+                    g.Clear(System.Drawing.Color.SeaGreen);
+                    bmp.Save(ms, System.Drawing.Imaging.ImageFormat.Png);
+                    png = ms.ToArray();
+                }
+                var err = OfflineSkin.SaveBytes(acc, png, true, "Mojang · Notch");
+                Check(err == null, "保存 Mojang 皮肤字节", err);
+                Check(File.Exists(OfflineSkin.PathFor(acc)), "Mojang 皮肤写入 PRL\\skins");
+                Check(acc.SkinSource == "Mojang · Notch", "记录皮肤来源");
+                Check(Account.FromJson(acc.ToJson()).SkinSource == "Mojang · Notch", "皮肤来源随账号序列化");
+                Check(OfflineSkin.SaveBytes(acc, new byte[0], false, null) != null, "拒绝空的皮肤数据");
+            }
+            catch (Exception ex) { Check(false, "Mojang 皮肤保存流程", ex.Message); }
+            finally { OfflineSkin.Clear(acc); AccountStore.Remove(acc); }
+        }
+
+        /// <summary>联网检查（tests ... --live）：真实查一次 Mojang，确认接口与解析都没变</summary>
+        static void TestMojangSkinLive()
+        {
+            Console.WriteLine("[Mojang 皮肤 · 联网]");
+            try
+            {
+                var skin = MojangSkins.FetchAsync("Notch", System.Threading.CancellationToken.None).GetAwaiter().GetResult();
+                Check(skin != null && skin.Name == "Notch", "联网查询正版 ID");
+                Check(skin.Png != null && skin.Png.Length > 0, "下载皮肤 PNG");
+                Check(Skins.RenderHead(skin.Png, 64) != null, "联网皮肤可以渲染");
+                Check(!skin.Slim, "Notch 是粗手臂");
+
+                var byUuid = MojangSkins.FetchAsync("069a79f4-44e9-4726-a5be-fca90e38aaf5", System.Threading.CancellationToken.None).GetAwaiter().GetResult();
+                Check(byUuid != null && !string.IsNullOrEmpty(byUuid.SkinUrl), "按 UUID 查询");
+            }
+            catch (Exception ex) { Check(false, "联网查询 Mojang", ex.Message); }
+
+            try
+            {
+                MojangSkins.FetchAsync("prl_no_such_player_" + Guid.NewGuid().ToString("N").Substring(0, 6), System.Threading.CancellationToken.None).GetAwaiter().GetResult();
+                Check(false, "不存在的正版 ID 会报错");
+            }
+            catch (AuthException) { Check(true, "不存在的正版 ID 会报错"); }
+            catch (Exception ex) { Check(false, "不存在的正版 ID 会报错", ex.GetType().Name + " " + ex.Message); }
+        }
+
+        /// <summary>造一个会话服务器档案（textures 属性是 Base64 的 JSON）</summary>
+        static JNode Profile(string name, string id, string skin, string model, string cape)
+        {
+            var textures = JNode.Obj();
+            if (skin != null)
+            {
+                var skinNode = JNode.Obj().Set("url", skin);
+                if (model != null) skinNode.Set("metadata", JNode.Obj().Set("model", model));
+                textures.Set("SKIN", skinNode);
+            }
+            if (cape != null) textures.Set("CAPE", JNode.Obj().Set("url", cape));
+            var value = Convert.ToBase64String(Encoding.UTF8.GetBytes(JNode.Obj().Set("textures", textures).ToJson(false)));
+            return JNode.Obj()
+                .Set("id", id)
+                .Set("name", name)
+                .Set("properties", JNode.Arr(new[] { JNode.Obj().Set("name", "textures").Set("value", value) }));
+        }
+
         static void TestOAuthState()
         {
             Console.WriteLine("[OAuth state]");
@@ -244,7 +415,7 @@ namespace PRL.Tests
                 if (opened == null) return;
                 root = opened.Value.payload;
             }
-            Check(root["version"].Str == "2.0.5", "版本号", root["version"].Str);
+            Check(root["version"].Str == "2.0.6", "版本号", root["version"].Str);
             var sha = root["file"]["sha256"].Str ?? "";
             Check(sha.Length == 64 && sha.All(Uri.IsHexDigit), "SHA-256 格式");
             var urls = root["file"]["urls"].StrList();

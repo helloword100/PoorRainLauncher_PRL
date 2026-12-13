@@ -34,8 +34,8 @@ jobs:
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: PRL-2.0.5
+          name: PRL-2.0.6
           path: |
-            dist\PRL-2.0.5-win-x64.zip
-            dist\PRL-2.0.5-src.zip
+            dist\PRL-2.0.6-win-x64.zip
+            dist\PRL-2.0.6-src.zip
             dist\PRL\PRL.exe
