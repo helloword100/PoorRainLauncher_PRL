@@ -77,7 +77,7 @@ namespace PRL
         }
 
         /// <summary>
-        /// 更新程序本身的下载地址白名单：GitHub Release、仓库 raw、jsDelivr 和两个已验证的加速入口。
+        /// 更新程序本身的下载地址白名单：GitHub Release、仓库 raw、jsDelivr、两个已验证的加速入口，以及 BBSMC 的 CDN。
         /// SHA-256 只证明文件没损坏；unsigned 清单下还必须保证文件确实来自 PRL 的发布位置。
         /// </summary>
         public static bool IsTrustedDownloadUrl(string url)
@@ -95,6 +95,9 @@ namespace PRL
             if (host == "ghfast.top" || host == "gh-proxy.com")
                 return path.StartsWith("/https://raw.githubusercontent.com/helloword100/poorrainlauncher_prl/", StringComparison.Ordinal) ||
                        path.StartsWith("/https://github.com/helloword100/poorrainlauncher_prl/releases/download/", StringComparison.Ordinal);
+            // BBSMC（Modrinth 分支）软件资源镜像：文件托管在 cdn.bbsmc.net 的 /bbsmc/data/ 下
+            if (host == "cdn.bbsmc.net")
+                return path.StartsWith("/bbsmc/data/", StringComparison.Ordinal);
             return false;
         }
 

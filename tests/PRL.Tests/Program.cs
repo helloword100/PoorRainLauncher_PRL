@@ -41,6 +41,7 @@ namespace PRL.Tests
 
             TestUpdateSource();
             TestDownloadUrl();
+            TestMirrors();
             TestCrypto();
             TestPathGuard();
             TestAtomicFile();
@@ -71,6 +72,34 @@ namespace PRL.Tests
             Check(!Branding.IsOfficialUpdateSource("https://raw.githubusercontent.com/helloword100/PoorRainLauncher_PRL.evil.example/main/update.json"), "拒绝后缀伪装");
         }
 
+        static void TestMirrors()
+        {
+            Console.WriteLine("[镜像回退]");
+            Mirrors.Reload();
+            var manifest = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json";
+            var list = Mirrors.Expand(manifest);
+            Check(list.Count > 2, "官方地址展开出多个候选");
+            Check(list.Any(x => x.Contains("bmclapi2.bangbang93.com")), "包含 BMCLAPI");
+            Check(list.Any(x => x.Contains("mirror.hkmc.online")), "包含人民镜像");
+            Check(list[0].Contains("bmclapi2.bangbang93.com"), "BMCLAPI 排在人民镜像前", list[0]);
+            Check(list[list.Count - 1] == manifest, "官方源垫底");
+
+            // 镜像改写过的地址（版本 JSON 里的 URL）还原后仍然能换到其他来源
+            var rewritten = "https://mirror.hkmc.online/v1/packages/abc123/1.20.1.json";
+            var fallback = Mirrors.Expand(rewritten);
+            Check(fallback.Any(x => x.StartsWith("https://bmclapi2.bangbang93.com/v1/packages/abc123/1.20.1.json", StringComparison.Ordinal)), "hkmc 改写地址可回退 BMCLAPI");
+            Check(fallback.Any(x => x == "https://piston-meta.mojang.com/v1/packages/abc123/1.20.1.json"), "hkmc 改写地址可还原官方");
+
+            var asset = "https://mirror.hkmc.online/assets/ab/abcdef0123";
+            Check(Mirrors.Expand(asset).Any(x => x == "https://resources.download.minecraft.net/ab/abcdef0123"), "hkmc 资源地址可还原官方");
+
+            var bmclapi = "https://bmclapi2.bangbang93.com/v1/objects/abc/client.jar";
+            Check(Mirrors.Expand(bmclapi).Any(x => x == "https://piston-data.mojang.com/v1/objects/abc/client.jar"), "BMCLAPI 改写地址可还原官方");
+
+            var lib = "https://mirror.hkmc.online/maven/net/fabricmc/fabric-loader/0.15.11/fabric-loader-0.15.11.jar";
+            Check(Mirrors.Expand(lib).Any(x => x.StartsWith("https://maven.fabricmc.net/net/fabricmc/fabric-loader/", StringComparison.Ordinal)), "hkmc maven 地址可还原到对应官方 maven");
+        }
+
         static void TestDownloadUrl()
         {
             Console.WriteLine("[下载地址]");
@@ -80,6 +109,9 @@ namespace PRL.Tests
             Check(Branding.IsTrustedDownloadUrl("https://ghfast.top/https://raw.githubusercontent.com/helloword100/PoorRainLauncher_PRL/main/PRL.exe"), "ghfast");
             Check(Branding.IsTrustedDownloadUrl("https://ghfast.top/https://github.com/helloword100/PoorRainLauncher_PRL/releases/download/v2.0.5/PRL.exe"), "ghfast Release 镜像");
             Check(!Branding.IsTrustedDownloadUrl("https://evil.example/PRL.exe"), "拒绝未知域名");
+            Check(Branding.IsTrustedDownloadUrl("https://cdn.bbsmc.net/bbsmc/data/abc123/versions/def456/PRL.exe"), "BBSMC CDN");
+            Check(!Branding.IsTrustedDownloadUrl("https://cdn.bbsmc.net/other/PRL.exe"), "拒绝 BBSMC CDN 的其他路径");
+            Check(!Branding.IsTrustedDownloadUrl("https://bbsmc.net/bbsmc/data/PRL.exe"), "拒绝非 CDN 的 bbsmc 域名");
             Check(!Branding.IsTrustedDownloadUrl("https://github.com/helloword100/OtherRepo/releases/download/v1/PRL.exe"), "拒绝其他仓库");
         }
 
@@ -415,7 +447,7 @@ namespace PRL.Tests
                 if (opened == null) return;
                 root = opened.Value.payload;
             }
-            Check(root["version"].Str == "2.0.6", "版本号", root["version"].Str);
+            Check(root["version"].Str == "2.0.7", "版本号", root["version"].Str);
             var sha = root["file"]["sha256"].Str ?? "";
             Check(sha.Length == 64 && sha.All(Uri.IsHexDigit), "SHA-256 格式");
             var urls = root["file"]["urls"].StrList();

@@ -132,7 +132,10 @@ namespace PRL.UI.Pages
                 ("Mojang 官方", "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"),
             };
             foreach (var g in Mirrors.Rules.GroupBy(r => r.Name))
-                hosts.Add((g.Key, g.First().To));
+            {
+                var manifest = g.FirstOrDefault(r => r.From == "https://piston-meta.mojang.com/");
+                hosts.Add((g.Key, manifest != null ? manifest.To + "mc/game/version_manifest_v2.json" : g.First().To));
+            }
             hosts.Add(("Modrinth 官方", "https://api.modrinth.com/v2/tag/loader"));
             hosts.Add(("CurseForge 官方", "https://api.curseforge.com/"));
             hosts.Add(("Fabric 官方", "https://meta.fabricmc.net/v2/versions/loader"));

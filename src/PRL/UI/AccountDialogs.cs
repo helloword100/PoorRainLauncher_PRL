@@ -20,6 +20,14 @@ namespace PRL.UI
             {
                 var panel = new StackPanel();
                 var list = new ListBox { Style = S("CardList"), MaxHeight = 260 };
+                // 空状态提示一直存在，删光账号时直接显示，不用重开窗口
+                var emptyHint = new TextBlock
+                {
+                    Text = "还没有账号。离线账号可以玩单人和离线服务器；正版需要微软账号；也支持 LittleSkin 等外置登录。",
+                    Style = S("Body"),
+                    Margin = new Thickness(0, 0, 0, 10),
+                    TextWrapping = TextWrapping.Wrap,
+                };
                 foreach (var a in AccountStore.All)
                 {
                     var row = new Grid { Tag = a };
@@ -55,6 +63,11 @@ namespace PRL.UI
                         {
                             AccountStore.Remove(a);
                             list.Items.Remove(list.Items.Cast<object>().FirstOrDefault(x => (x as Grid)?.Tag == a));
+                            if (AccountStore.All.Count == 0)
+                            {
+                                list.Visibility = Visibility.Collapsed;
+                                emptyHint.Visibility = Visibility.Visible;
+                            }
                         }
                     };
                     Grid.SetColumn(del, 2);
@@ -62,9 +75,11 @@ namespace PRL.UI
                     list.Items.Add(row);
                     if (a == AccountStore.Selected) list.SelectedItem = row;
                 }
-                if (AccountStore.All.Count == 0)
-                    panel.Children.Add(new TextBlock { Text = "还没有账号。离线账号可以玩单人和离线服务器；正版需要微软账号；也支持 LittleSkin 等外置登录。", Style = S("Body"), Margin = new Thickness(0, 0, 0, 10) });
-                else panel.Children.Add(list);
+                bool empty = AccountStore.All.Count == 0;
+                emptyHint.Visibility = empty ? Visibility.Visible : Visibility.Collapsed;
+                panel.Children.Add(emptyHint);
+                list.Visibility = empty ? Visibility.Collapsed : Visibility.Visible;
+                panel.Children.Add(list);
                 list.SelectionChanged += (s, e) =>
                 {
                     if ((list.SelectedItem as Grid)?.Tag is Account sel) AccountStore.Selected = sel;
